@@ -42,6 +42,7 @@ app.UsePermanentAssetCaching();
 app.MapStaticAssets();
 
 app.MapWorld();
+app.MapSides();
 
 app.Map("/error", () => Page.View("errors/500", title: "Something went wrong", statusCode: 500));
 app.MapFallback(() => Page.View("errors/404", title: "Not found", statusCode: 404));

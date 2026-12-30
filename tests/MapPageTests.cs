@@ -144,8 +144,8 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     }
 
     [Theory]
-    [InlineData("/map/0/0-0.svg")]
-    [InlineData("/map/0/0-0.svg?v=outdated00")]
+    [InlineData("/map/starboard/0/0-0.svg")]
+    [InlineData("/map/starboard/0/0-0.svg?v=outdated00")]
     public async Task A_file_asked_for_without_its_current_version_is_not_kept(string url)
     {
         var response = await _client.GetAsync(url);

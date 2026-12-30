@@ -4,7 +4,7 @@
 
    screen = world * k + (x, y), where world units are metres and k is pixels per metre.
 
-   Attributes: bounds "x y width height" and start "x y width", in map units; closest, the
+   Attributes: side, "starboard" or "larboard"; bounds "x y width height" and start "x y width", in map units; closest, the
    fewest map units across the screen; farthest, the share of the map on screen when zoomed
    all the way out; origin-e and origin-n, the UTM position of the map origin.
 
@@ -13,6 +13,9 @@
      lookAt(x, y, k), refresh()          move it, or draw again
      select(href)                        point out a place; null for none
      tell(text)                          show a short message
+     placed                              false until it is looking somewhere
+   When the server replaces the map to show the other side, the new one looks at the same
+   ground as the old one did.
    Events: "map:camera" on every drawn frame, detail.zoomed if the scale changed.
            "map:select", detail.href. */
 import { createProjection } from "../projection.js";
@@ -21,8 +24,11 @@ const CLOSE_UP = 0.9;     // metres per pixel below which lane markings show
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export class CityMap extends HTMLElement {
+  static #left = null;   // where the last map on this page was looking, as seen from starboard
   camera = { x: 0, y: 0, k: 1 };
   #stage; #readout; #projection; #start; #listening;
+  #turn = 1;
+  #resumed = false;
   #frame = 0;
   #drawnK = 0;
   #width = 0;
@@ -35,7 +41,8 @@ export class CityMap extends HTMLElement {
     this.bounds = { x, y, w, h };
     const [startX, startY, startWidth] = numbers("start");
     this.#start = { x: startX, y: startY, width: startWidth };
-    this.#projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"));
+    this.#projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"), this.getAttribute("side") === "larboard");
+    this.#turn = this.getAttribute("side") === "larboard" ? -1 : 1;
     this.#stage = this.querySelector("#stage");
     this.#readout = this.querySelector("#readout");
     this.#width = this.#stage.clientWidth;
@@ -43,7 +50,10 @@ export class CityMap extends HTMLElement {
     this.#listen();
     const controls = this.querySelector("#camera");
     controls.hidden = false;
-    this.goHome();
+    const left = CityMap.#left;
+    this.#resumed = left !== null;
+    if (left) this.lookAt(left.x * this.#turn, left.y * this.#turn, left.k);
+    else this.goHome();
   }
 
   disconnectedCallback() {
@@ -53,8 +63,8 @@ export class CityMap extends HTMLElement {
   }
 
   // --- for the parts ----------------------------------------------------------------
-  /** False until the first frame has been drawn. */
-  get shown() { return this.#drawnK > 0; }
+  /** False until it is looking somewhere on purpose, and not just at the start. */
+  get placed() { return this.#resumed || this.#drawnK > 0; }
 
   /** Pixels per metre that show the same ground across every screen. */
   get homeK() { return this.#stage.clientWidth / this.#start.width; }
@@ -118,6 +128,12 @@ export class CityMap extends HTMLElement {
       this.#stage.style.setProperty("--mpp", 1 / camera.k);
       this.#stage.toggleAttribute("data-near", 1 / camera.k < CLOSE_UP);
     }
+    // Half a turn of the ground is half a turn of the screen.
+    CityMap.#left = {
+      x: ((this.width / 2 - camera.x) / camera.k) * this.#turn,
+      y: ((this.height / 2 - camera.y) / camera.k) * this.#turn,
+      k: camera.k,
+    };
     this.dispatchEvent(new CustomEvent("map:camera", { detail: { zoomed } }));
   }
 

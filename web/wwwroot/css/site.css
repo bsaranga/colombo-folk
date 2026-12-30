@@ -51,6 +51,13 @@ button {
 }
 button:hover { background: #4b4440; }
 
+/* The switch between the sides of the map. */
+#overview form { display: flex; overflow: hidden; background: var(--panel-bg); border-radius: 10px; }
+#overview button { flex: 1; width: auto; height: 36px; padding: 0; border-radius: 0; background: none; font: 600 0.7rem system-ui, sans-serif; color: var(--muted); }
+#overview button:not([aria-pressed="true"]):hover { background: #4b4440; }
+#overview button:focus-visible { outline-offset: -3px; border-radius: 10px; }
+#overview [aria-pressed="true"] { background: var(--accent); color: #2b2622; }
+
 footer { right: 12px; bottom: 12px; padding: 3px 8px; font-size: 0.68rem; color: var(--muted); }
 
 .message { height: 100%; display: grid; place-content: center; gap: 8px; padding: 24px; }

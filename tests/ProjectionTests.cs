@@ -15,11 +15,16 @@ public class ProjectionTests(WebApplicationFactory<Program> factory) : IClassFix
         Assert.All(world.Places, place =>
         {
             var ground = world.Projection.ToGround(place.Lat, place.Lon);
-            var (x, y) = ground.ToWorld();
             Assert.Equal(place.East, ground.East, tolerance: 0.2);
             Assert.Equal(place.North, ground.North, tolerance: 0.2);
-            Assert.Equal(place.X, x, tolerance: 0.2);
-            Assert.Equal(place.Y, y, tolerance: 0.2);
         });
+        foreach (var side in Enum.GetValues<Side>())
+            Assert.All(world.From(side).Places, placed =>
+            {
+                var place = world.Find(placed.Slug)!;
+                var (x, y) = world.Projection.ToGround(place.Lat, place.Lon).From(side).ToWorld();
+                Assert.Equal(placed.X, x, tolerance: 0.2);
+                Assert.Equal(placed.Y, y, tolerance: 0.2);
+            });
     }
 }

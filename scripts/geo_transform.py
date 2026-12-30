@@ -8,8 +8,14 @@
     x =  (e - n) * ACROSS        e = ( x / ACROSS - y / UP) / 2
     y = -(e + n) * UP            n = (-x / ACROSS - y / UP) / 2
 
-The camera looks north-east and down at CAMERA degrees, without perspective. A
-point h metres above the ground is drawn h * RISE higher.
+The camera looks down at CAMERA degrees, without perspective. A point h metres above
+the ground is drawn h * RISE higher. There are two sides to look from (SIDES):
+
+    starboard   from the coast, looking north-east
+    larboard    from inland, looking south-west
+
+Seen from the larboard side, the formulas above get (-e, -n) instead of (e, n): the city
+is turned half way round under the same camera.
 
 web/wwwroot/js/projection.js and web/World/Projection.cs hold the same constants:
 change all three together, then rerun generate-map.py and redraw the building
@@ -40,6 +46,7 @@ CAMERA = 45.0                                    # degrees above the horizon
 ACROSS = math.sqrt(0.75)                         # sets the scale of world units
 UP = ACROSS * math.sin(math.radians(CAMERA))
 RISE = math.sqrt(1.5) * math.cos(math.radians(CAMERA))
+SIDES = {"starboard": 1, "larboard": -1}         # what to multiply e and n by
 
 
 def wgs84_to_utm44(lat: float, lon: float) -> tuple[float, float]:

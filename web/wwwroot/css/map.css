@@ -12,8 +12,9 @@ city-map, map-ground, map-world { display: contents; }
 #game { pointer-events: none; }
 
 /* The whole region, with a frame around what is on screen. */
+#overview { position: fixed; top: 12px; right: 12px; width: clamp(132px, 17vw, 210px); }
 mini-map {
-  position: fixed; top: 12px; right: 12px; width: clamp(110px, 17vw, 210px); padding: 6px;
+  display: block; margin-bottom: 6px; padding: 6px;
   background: var(--panel-bg); border-radius: 10px; cursor: pointer; touch-action: none;
 }
 mini-map svg { display: block; width: 100%; }
@@ -29,6 +30,8 @@ mini-map rect { fill: var(--map-accent); stroke: var(--map-label); stroke-width:
 .building { transform: translate(var(--x), var(--y)); pointer-events: auto; cursor: pointer; outline: none; }
 /* Each colour scheme shifts the pictures to match its ground. */
 :is(.landmark, .building) > :not(.ring) { filter: var(--map-pictures); }
+/* Stands in for a picture that has not been painted for this side of the map. */
+polygon.block { fill: var(--map-stone); stroke: var(--map-label); stroke-opacity: .4; stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .floors { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 1.2; }
 .ring {
   display: none; fill: none; stroke: var(--map-accent); stroke-width: 2.5px;

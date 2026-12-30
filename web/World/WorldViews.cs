@@ -46,38 +46,54 @@ public sealed record PlaceCard(string Href, string Name, string About, string Po
 public sealed record Marker(string Name, string Href, bool Selected, string Style, double RingX, double RingY,
     IReadOnlyList<PictureView> Pictures, string Block, double X, double Y)
 {
-    public static Marker From(Place p, BuildingCatalog catalog, Assets assets, string path) => new(
-        p.Name, Link.To(p).Href, Link.To(p).Href == path,
+    public static Marker From(PlacedPlace p, Place place, Side side, BuildingCatalog catalog, Assets assets, string path) => new(
+        place.Name, Link.To(place).Href, Link.To(place).Href == path,
         string.Create(CultureInfo.InvariantCulture, $"--x:{p.X}px;--y:{p.Y}px;--grow:{p.Grow};--drop:{p.Drop}"),
         Math.Round(p.Radius * Math.Sqrt(2) * Ground.Across, 1), Math.Round(p.Radius * Math.Sqrt(2) * Ground.Up, 1),
-        [.. p.Pictures.Select(i => PictureView.From(i.Sprite, catalog.Sprites[i.Sprite], i.X, i.Y, assets))], p.Block, p.X, p.Y);
+        [.. p.Pictures.Select(i => PictureView.From(side, i.Sprite, catalog.Sprites[side.Name()][i.Sprite], i.X, i.Y, assets))], p.Block, p.X, p.Y);
+}
+
+/// <summary>One button of the switch between the sides of the map.</summary>
+public sealed record SideChoice(string Value, string Text, string Hint, bool Current)
+{
+    public static IReadOnlyList<SideChoice> All(Side current) =>
+    [
+        new(Side.Starboard.Name(), "Starboard", "See the city from the coast", current is Side.Starboard),
+        new(Side.Larboard.Name(), "Larboard", "See the city from inland", current is Side.Larboard),
+    ];
 }
 
 /// <summary>What the map-ground component needs to load tiles: the address of each by "column-row".</summary>
 public sealed record LevelView(double Size, double Until, IReadOnlyDictionary<string, string> Tiles)
 {
-    public static LevelView From(TileLevel level, int number, Assets assets) => new(
-        level.Size, level.Until, level.Tiles.ToDictionary(t => t, t => assets.Url($"/map/{number}/{t}.svg")));
+    public static LevelView From(TileLevel level, int number, Side side, Assets assets) => new(
+        level.Size, level.Until, level.Tiles.ToDictionary(t => t, t => assets.Url($"/map/{side.Name()}/{number}/{t}.svg")));
 }
 
 public sealed record MapView(
+    string Side, IReadOnlyList<SideChoice> Sides, string Overview, string Minimap,
     string Bounds, double OriginE, double OriginN, string Start, string Closest, double Farthest, string Levels,
     IReadOnlyList<Marker> Markers, IReadOnlyList<BuildingMarker> Buildings, IReadOnlyList<Suburb> Suburbs, string PanelTemplate, object? Panel)
 {
     public static MapView From(
-        WorldMap world, BuildingCatalog buildings, StartView start, ZoomLimits zoom, Assets assets, string panelView, object? panel, string path) => new(
-        string.Join(' ', world.Bounds.Select(b => b.ToString(CultureInfo.InvariantCulture))),
-        world.OriginE, world.OriginN,
-        StartAt(world, start), Units(StartView.ToMapWidth(zoom.Closest)), zoom.Farthest,
-        JsonSerializer.Serialize(world.Levels.Select((level, n) => LevelView.From(level, n, assets)), JsonSerializerOptions.Web),
-        [.. world.Places.Select(p => Marker.From(p, buildings, assets, path))],
-        [.. buildings.All.Select(b => BuildingMarker.From(b, buildings, world.Projection, assets, Link.To(b).Href == path))],
-        world.Suburbs, panelView, panel);
+        Side side, WorldMap world, BuildingCatalog buildings, StartView start, ZoomLimits zoom, Assets assets, string panelView, object? panel, string path)
+    {
+        var map = world.From(side);
+        return new(
+            side.Name(), SideChoice.All(side), assets.Url($"/map/{side.Name()}/0/0-0.svg"), assets.Url($"/map/{side.Name()}/mini.svg"),
+            string.Join(' ', map.Bounds.Select(b => b.ToString(CultureInfo.InvariantCulture))),
+            world.OriginE, world.OriginN,
+            StartAt(world, side, start), Units(StartView.ToMapWidth(zoom.Closest)), zoom.Farthest,
+            JsonSerializer.Serialize(map.Levels.Select((level, n) => LevelView.From(level, n, side, assets)), JsonSerializerOptions.Web),
+            [.. map.Places.Select(p => Marker.From(p, world.Find(p.Slug)!, side, buildings, assets, path))],
+            [.. buildings.All.Select(b => BuildingMarker.From(b, side, buildings, world.Projection, assets, Link.To(b).Href == path))],
+            map.Suburbs, panelView, panel);
+    }
 
     /// <summary>"x y width" in map units.</summary>
-    private static string StartAt(WorldMap world, StartView start)
+    private static string StartAt(WorldMap world, Side side, StartView start)
     {
-        var (x, y) = world.Projection.ToGround(start.Lat, start.Lon).ToWorld();
+        var (x, y) = world.Projection.ToGround(start.Lat, start.Lon).From(side).ToWorld();
         return string.Create(CultureInfo.InvariantCulture, $"{x:F1} {y:F1} {Units(StartView.ToMapWidth(start.Width))}");
     }
 

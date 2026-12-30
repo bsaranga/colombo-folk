@@ -3,9 +3,13 @@
 
 in:   data/region/playable-area.geojson, data/region/features/*.geojson,
       data/landmarks.json, web/Data/sprites.json (from prepare-sprites.py)
-out:  web/wwwroot/map/<level>/<column>-<row>.svg   the ground, cut into tiles
-      web/wwwroot/map/mini.svg                     the ground for the minimap
+out:  web/wwwroot/map/<side>/<level>/<column>-<row>.svg   the ground, cut into tiles
+      web/wwwroot/map/<side>/mini.svg                     the ground for the minimap
       web/Data/world.json   landmarks and suburbs, which the server renders, and the tiles
+
+The map is drawn once for each side it can be seen from (geo_transform.SIDES). For the
+larboard side everything is turned half way round as it is read, and then drawn by the
+same code, so in here "south-west" always means "towards the viewer".
 
 Ground features are written in metres and projected by one SVG matrix
 (geo_transform.GROUND_MATRIX), so a 9 m road is a 9-unit stroke that
@@ -25,6 +29,7 @@ import math
 import re
 import shutil
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import shapely
@@ -33,7 +38,7 @@ from shapely.geometry import Point, box, shape
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-from geo_transform import ACROSS, GROUND_MATRIX, RISE, UP, Frame, ground_to_world, wgs84_to_utm44
+from geo_transform import GROUND_MATRIX, RISE, SIDES, Frame, ground_to_world, wgs84_to_utm44, world_to_ground
 
 ROOT = Path(__file__).resolve().parent.parent
 REGION_DIR = ROOT / "data" / "region"
@@ -420,13 +425,36 @@ def picture(name, sprite, at=(0, 0)):
     return {"sprite": name, "x": round(x - sprite["frontX"], 2), "y": round(y - sprite["frontY"], 2)}, plot
 
 
-def build_places(project, frame):
-    sprites = json.loads(SPRITES.read_text())
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower().replace("'", "")).strip("-")
+
+
+def landmarks(project):
+    """Each landmark with the footprint and description of its parts, and its middle."""
     footprints = {f["id"]: project(f) for f in load("footprints")}
-    places = []
     for lm in json.loads((ROOT / "data" / "landmarks.json").read_text()):
         shapes = [(footprints[p["osm"]].simplify(0.8), p) for p in lm["parts"]]
-        anchor = unary_union([g for g, _ in shapes]).centroid
+        yield lm, shapes, unary_union([g for g, _ in shapes]).centroid
+
+
+def describe_places(project, frame):
+    """What is true of a landmark from any side."""
+    places = []
+    for lm, _, anchor in landmarks(project):
+        lat, lon = frame.wgs84(anchor.x, anchor.y)
+        places.append({
+            "slug": slug(lm["name"]), "name": lm["name"], "about": lm["about"],
+            "lat": round(lat, 6), "lon": round(lon, 6),
+            "east": round(anchor.x, 1), "north": round(anchor.y, 1),
+        })
+    return places
+
+
+def draw_places(project, sprites):
+    """How each landmark looks from one side. sprites: the pictures painted for that side.
+    A landmark without one is drawn as a plain block."""
+    places = []
+    for lm, shapes, anchor in landmarks(project):
         local = [(translate(g, -anchor.x, -anchor.y), p) for g, p in shapes]
         # Far parts first. The first part is a podium the others may stand on.
         podium, rest = local[:1], sorted(local[1:], key=lambda s: -(s[0].centroid.x + s[0].centroid.y))
@@ -441,13 +469,13 @@ def build_places(project, frame):
 
         whole = unary_union([g for g, _ in local])
         lowest, pictures = -math.inf, []
-        if "picture" in lm:
+        if lm.get("picture") in sprites:
             sprite = sprites[lm["picture"]]
             image, plot = picture(lm["picture"], sprite)
             body, pictures = [], [image]
             whole = plot if plot.area else whole
             lowest = sprite["height"] - sprite["frontY"] if not plot.area else lowest
-        elif "picture" in lm["parts"][0]:           # one picture per part, far ones first
+        elif all(p.get("picture") in sprites for p in lm["parts"]):           # one picture per part, far ones first
             body = []
             for geom, part in sorted(local, key=lambda s: -(s[0].centroid.x + s[0].centroid.y)):
                 pictures.append(picture(part["picture"], sprites[part["picture"]], (geom.centroid.x, geom.centroid.y))[0])
@@ -455,12 +483,8 @@ def build_places(project, frame):
         tall = max([p["height"] for _, p in local] + [lm.get("top_height", 0)])
         size = max(max(xs) - min(xs), tall * RISE)
         x, y = ground_to_world(anchor.x, anchor.y)
-        lat, lon = frame.wgs84(anchor.x, anchor.y)
         places.append({
-            "slug": re.sub(r"[^a-z0-9]+", "-", lm["name"].lower().replace("'", "")).strip("-"),
-            "name": lm["name"], "about": lm["about"],
-            "lat": round(lat, 6), "lon": round(lon, 6),
-            "east": round(anchor.x, 1), "north": round(anchor.y, 1),
+            "slug": slug(lm["name"]),
             "x": round(x, 1), "y": round(y, 1),
             "grow": round(lm["min_px"] / size, 4),   # sprite scale per metre-per-pixel
             "drop": round(max(*ys, lowest)),                  # how far below the anchor the label goes
@@ -471,15 +495,12 @@ def build_places(project, frame):
     return sorted(places, key=lambda p: p["y"])      # far to near, which is drawing order
 
 
-def world_to_ground(x, y):
-    return (x / ACROSS - y / UP) / 2, (-x / ACROSS - y / UP) / 2
-
-
 def fallback_style():
     """ground.css with the "day" colours filled in, for a tile opened as a plain image."""
     settings = json.loads((ROOT / "web" / "appsettings.json").read_text())
     day = settings["Map"]["Schemes"]["day"]["Colours"]
     css = re.sub(r"var\(--map-([a-z-]+)\)", lambda m: day[m[1]], (ROOT / "web" / "wwwroot" / "css" / "ground.css").read_text())
+    css = re.sub(r"/\*.*?\*/\n?", "", css, flags=re.S)      # comments may hold a "<", which SVG does not allow
     return f"<style>:root {{ --mpp: 12; }}\n{css}</style>\n"
 
 
@@ -492,10 +513,8 @@ def write_svg(path, bounds, body, style=""):
                     f"{style}{body}\n</svg>\n")
 
 
-def write_tiles(ground, bounds):
-    """Replaces everything in the map folder. Returns the levels for world.json."""
-    if MAP.exists():
-        shutil.rmtree(MAP)
+def write_tiles(folder, ground, bounds):
+    """Returns the levels for world.json."""
     x0, y0, width, height = bounds
     levels = []
     for n, level in enumerate(LEVELS):
@@ -507,37 +526,42 @@ def write_tiles(ground, bounds):
                 if n == 0:
                     tile = (x0, y0, x0 + width, y0 + height)
                 if body := drawing.svg(tile, size * OVERLAP):
-                    path = MAP / str(n) / f"{column}-{row}.svg"
+                    path = folder / str(n) / f"{column}-{row}.svg"
                     write_svg(path, tile, body, fallback_style() if n == 0 else "")
                     names.append(path.stem)
                     total += path.stat().st_size
         levels.append({"size": size, "until": level["until"], "tiles": names})
-        print(f"level {n}: {len(names)} tiles, {total / 1024:.0f} KiB")
+        print(f"{folder.name} level {n}: {len(names)} tiles, {total / 1024:.0f} KiB")
     whole = (x0, y0, x0 + width, y0 + height)
-    write_svg(MAP / "mini.svg", whole, ground.at(MINI).svg(whole))
-    print(f"minimap: {(MAP / 'mini.svg').stat().st_size / 1024:.0f} KiB")
+    write_svg(folder / "mini.svg", whole, ground.at(MINI).svg(whole))
+    print(f"{folder.name} minimap: {(folder / 'mini.svg').stat().st_size / 1024:.0f} KiB")
     return levels
 
 
-def main():
+def survey(turn=1):
+    """The frame, the region and a function that reads a feature into metres, turned."""
     region_wgs84 = shape(json.loads((REGION_DIR / "playable-area.geojson").read_text())["geometry"])
     utm = [wgs84_to_utm44(lat, lon) for lon, lat in region_wgs84.exterior.coords]
     es, ns = zip(*utm)
     frame = Frame(round((min(es) + max(es)) / 2), round((min(ns) + max(ns)) / 2))
 
     def to_ground(geom):
-        return shapely.transform(geom, lambda coords: [frame.ground(lon, lat) for lon, lat in coords])
+        return shapely.transform(geom, lambda coords: [[turn * v for v in frame.ground(lon, lat)] for lon, lat in coords])
 
     def project(feature):
         geom = to_ground(shape(feature["geometry"]))
         return geom if geom.is_valid else geom.buffer(0)
 
-    region = to_ground(region_wgs84)
+    return frame, to_ground(region_wgs84), project
+
+
+def draw_side(side):
+    """Draws the map from one side. Returns its part of world.json."""
+    _, region, project = survey(SIDES[side])
     corners = [ground_to_world(*c) for c in region.exterior.coords]
     x0, x1 = min(x for x, _ in corners), max(x for x, _ in corners)
     y0, y1 = min(y for _, y in corners), max(y for _, y in corners) + SLAB_DEPTH * RISE
-    places = build_places(project, frame)
-    taken = {p["name"] for p in places}      # "Town Hall" is both a landmark and a suburb
+    taken = {lm["name"] for lm in json.loads((ROOT / "data" / "landmarks.json").read_text())}   # "Town Hall" is also a suburb
     suburbs = []
     for f in load("places"):
         x, y = ground_to_world(*project(f).coords[0])
@@ -545,10 +569,23 @@ def main():
             suburbs.append({"name": f["properties"]["name"], "x": round(x, 1), "y": round(y, 1)})
 
     bounds = [round(v) for v in (x0, y0, x1 - x0, y1 - y0)]
-    levels = write_tiles(Ground(project, region), bounds)
+    return {
+        "bounds": bounds,
+        "levels": write_tiles(MAP / side, Ground(project, region), bounds),
+        "places": draw_places(project, json.loads(SPRITES.read_text())[side]),
+        "suburbs": suburbs,
+    }
+
+
+def main():
+    frame, _, project = survey()
+    if MAP.exists():
+        shutil.rmtree(MAP)      # everything in it is made here
+    with ProcessPoolExecutor(len(SIDES)) as pool:
+        sides = dict(zip(SIDES, pool.map(draw_side, SIDES)))
     WORLD.write_text(json.dumps({
-        "originE": frame.origin_e, "originN": frame.origin_n, "bounds": bounds, "levels": levels,
-        "places": places, "suburbs": suburbs,
+        "originE": frame.origin_e, "originN": frame.origin_n,
+        "places": describe_places(project, frame), "sides": sides,
     }, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {WORLD.relative_to(ROOT)} ({WORLD.stat().st_size / 1024:.0f} KiB)")
 

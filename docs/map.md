@@ -18,6 +18,29 @@ Drag to pan, scroll or pinch to zoom, click or tap a landmark to select it.
 Drag or click the minimap to move the map.
 From the keyboard: `+`, `-`, Tab to a landmark, Enter, Escape.
 
+## Two sides
+
+The city can be seen from two sides, half a turn apart. A switch under the minimap changes
+between them, and the map keeps looking at the same ground.
+
+| Side | Seen from | Looking |
+|---|---|---|
+| Starboard | the coast | north-east |
+| Larboard | inland | south-west |
+
+- **Same drawing code.** For larboard, `generate-map.py` turns the city half way round as it
+  reads it, then draws it like the other side. Walls, trees and the board edge therefore
+  stand the right way up. A point (e, n) on the ground becomes (-e, -n).
+- **Own files.** Each side has its own tiles in `web/wwwroot/map/<side>/` and its own
+  pictures in `web/wwwroot/sprites/<side>/`, because a painted picture is only right from
+  one side. The page lists only the files of the side it shows.
+- **Missing pictures.** A landmark that has no picture for a side is drawn as a plain block
+  from its real footprint, and a building as its plot. Larboard has no pictures yet.
+- **To add a larboard picture,** give its entry in `data/assets/sprites.json` the same `name`
+  as the starboard one and `"side": "larboard"`, then run `prepare-sprites.py` and
+  `generate-map.py` and restart the app. Nothing else has to change. The guide scripts and
+  `cut-out.py` only know the starboard side so far.
+
 ## Coordinates
 
 ```
@@ -57,7 +80,7 @@ The map asks only for what is on screen, plus a margin, as the player moves and 
   are no seams.
 - **Pictures** exist at 256 and 640 pixels wide and in full. The smallest that is sharp
   enough is used, and replaced when the player zooms in.
-- **Caching.** Every address contains a hash of the file (`/map/2/7-4.svg?v=3fa91c02ab`),
+- **Caching.** Every address contains a hash of the file (`/map/starboard/2/7-4.svg?v=3fa91c02ab`),
   added by `web/Rendering/Assets.cs`, or `| asset` in a template. The browser may keep the
   file for a year without asking again; a changed file has a new address.
 - A file that fails to load is tried again after three seconds.
@@ -123,7 +146,7 @@ colour; the others list only what they change. Refresh the page to see an edit.
   `Saturation` (0.5 to 1.5) and `Value`, the brightness (0.85 to 1.15). The browser does
   this with CSS filters, which come close to a true HSV shift but are not identical.
 - To try a scheme once: `Map__Scheme=monsoon dotnet watch --project web`.
-- The colours of `day` are also written into `map/0/0-0.svg`, for browsers without
+- The colours of `day` are also written into `map/<side>/0/0-0.svg`, for browsers without
   JavaScript. Rerun `generate-map.py` after changing them.
 
 ## Artwork rules

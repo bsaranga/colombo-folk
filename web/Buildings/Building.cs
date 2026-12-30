@@ -3,7 +3,7 @@ using ColomboFolk.World;
 
 namespace ColomboFolk.Buildings;
 
-/// <summary>Picture of a building, in metres. FrontX/FrontY is where its nearest ground
+/// <summary>Picture of a building from one side of the map, in metres. FrontX/FrontY is where its nearest ground
 /// corner sits inside the picture. Turn is degrees anticlockwise from facing due west. Widths are the pixel
 /// widths it is available in, smallest first. Written by scripts/prepare-sprites.py.</summary>
 public sealed record Sprite(double Frontage, double Depth, double Turn, double Width, double Height, double FrontX, double FrontY, int[] Widths);
@@ -15,7 +15,14 @@ public sealed record Building(string Slug, string Name, string About, double Lat
 public sealed class BuildingCatalog
 {
     public required IReadOnlyList<Building> All { get; init; }
-    public required IReadOnlyDictionary<string, Sprite> Sprites { get; init; }
+    /// <summary>The pictures painted for each side of the map, by name.</summary>
+    public required IReadOnlyDictionary<string, IReadOnlyDictionary<string, Sprite>> Sprites { get; init; }
+
+    /// <summary>The building's picture for this side, or null if none has been painted.</summary>
+    public Sprite? Picture(Building building, Side side) => Sprites[side.Name()].GetValueOrDefault(building.Sprite);
+
+    /// <summary>Any picture of the building, for the size of its plot, which is the same from every side.</summary>
+    public Sprite Plot(Building building) => Sprites.Values.Select(s => s.GetValueOrDefault(building.Sprite)).First(s => s is not null)!;
 
     public Building? Find(string slug) => All.FirstOrDefault(b => b.Slug == slug);
 
@@ -24,9 +31,9 @@ public sealed class BuildingCatalog
         var catalog = new BuildingCatalog
         {
             All = Read<List<Building>>(Path.Combine(folder, "buildings.json")),
-            Sprites = Read<Dictionary<string, Sprite>>(Path.Combine(folder, "sprites.json")),
+            Sprites = Read<Dictionary<string, IReadOnlyDictionary<string, Sprite>>>(Path.Combine(folder, "sprites.json")),
         };
-        if (catalog.All.FirstOrDefault(b => !catalog.Sprites.ContainsKey(b.Sprite)) is { } bad)
+        if (catalog.All.FirstOrDefault(b => !catalog.Sprites.Values.Any(s => s.ContainsKey(b.Sprite))) is { } bad)
             throw new InvalidDataException($"{bad.Slug} uses unknown sprite '{bad.Sprite}'. Run scripts/prepare-sprites.py.");
         return catalog;
     }

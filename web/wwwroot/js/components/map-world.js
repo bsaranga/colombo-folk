@@ -25,7 +25,7 @@ export class MapWorld extends MapPart {
       const marker = el.closest("a");
       const box = Object.fromEntries(["x", "y", "width", "height"].map((name) => [name, +el.getAttribute(name)]));
       const sources = el.dataset.sources.split(", ").map((s) => { const [w, url] = s.split(" "); return { w: +w, url }; });
-      return { el, marker, box, sources, x: number(marker, "--x"), y: number(marker, "--y"), grow: number(marker, "--grow"), have: -1 };
+      return { el, box, sources, x: number(marker, "--x"), y: number(marker, "--y"), grow: number(marker, "--grow"), have: -1 };
     });
     this.on(this.map, "map:camera", (e) => this.#show(e.detail.zoomed));
     this.on(this.map, "map:select", (e) => this.#select(e.detail.href));
@@ -78,8 +78,9 @@ export class MapWorld extends MapPart {
       if (el.getAttribute("href") !== href) { el.removeAttribute("aria-current"); continue; }
       const known = el.hasAttribute("aria-current");
       el.setAttribute("aria-current", "page");
-      if (!this.map.shown) this.#centreOn(el, this.map.homeK);   // opened by its own address
+      if (!this.map.placed) this.#centreOn(el, this.map.homeK);   // opened by its own address
       else if (!known) this.#bringIntoView(el);
+      else this.#keepWhole(el);
     }
   }
 
@@ -92,10 +93,25 @@ export class MapWorld extends MapPart {
     if (hidden || tiny) this.#centreOn(el, tiny ? homeK : camera.k);
   }
 
-  /* Puts the middle of the picture in the middle of the screen, so tall ones fit. */
+  /* After the map has turned to its other side, a tall landmark can reach off the screen
+     although it still stands on it. One the player had moved away from is left alone. */
+  #keepWhole(el) {
+    const { camera, width, height } = this.map;
+    const x = number(el, "--x") * camera.k + camera.x, y = number(el, "--y") * camera.k + camera.y;
+    const { top, bottom } = this.#extent(el), size = Math.max(camera.k, number(el, "--grow"));
+    const standing = x > 0 && x < width && y > 0 && y < height;
+    if (standing && (y + top * size < 0 || y + bottom * size > height)) this.#centreOn(el, camera.k);
+  }
+
+  /* How far the drawing reaches above and below the place itself, at true scale. */
+  #extent(el) {
+    const boxes = [...el.querySelectorAll("image, .block")].map((drawn) => drawn.getBBox());
+    return { top: Math.min(0, ...boxes.map((b) => b.y)), bottom: Math.max(0, ...boxes.map((b) => b.y + b.height)) };
+  }
+
+  /* Puts the middle of the drawing in the middle of the screen, so tall ones fit. */
   #centreOn(el, k) {
-    const own = this.#pictures.filter((p) => p.marker === el);
-    const top = Math.min(0, ...own.map((p) => p.box.y)), bottom = Math.max(0, ...own.map((p) => p.box.y + p.box.height));
+    const { top, bottom } = this.#extent(el);
     this.map.lookAt(number(el, "--x"), number(el, "--y") + ((top + bottom) / 2) * Math.max(1, number(el, "--grow") / k), k);
   }
 }

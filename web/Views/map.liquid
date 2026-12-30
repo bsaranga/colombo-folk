@@ -1,7 +1,7 @@
 {% comment %} Links below all swap the panel and push their URL. Without JavaScript they are ordinary links. {% endcomment %}
-<city-map bounds="{{ model.Bounds }}" start="{{ model.Start }}" closest="{{ model.Closest }}" farthest="{{ model.Farthest }}" origin-e="{{ model.OriginE }}" origin-n="{{ model.OriginN }}" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
+<city-map side="{{ model.Side }}" bounds="{{ model.Bounds }}" start="{{ model.Start }}" closest="{{ model.Closest }}" farthest="{{ model.Farthest }}" origin-e="{{ model.OriginE }}" origin-n="{{ model.OriginN }}" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
   <main id="stage" aria-label="Map of Colombo seen at an angle">
-    <noscript><img src="{{ '/map/0/0-0.svg' | asset }}" alt="Map of Colombo"></noscript>
+    <noscript><img src="{{ model.Overview }}" alt="Map of Colombo"></noscript>
     <map-ground>
       <script type="application/json">{{ model.Levels | raw }}</script>
       <svg id="geography" class="ground" aria-hidden="true"><g></g></svg>
@@ -10,12 +10,12 @@
       <g id="world">
         <g id="landmarks">
           {% for m in model.Markers %}
-          <a class="landmark" href="{{ m.Href }}" hx-get="{{ m.Href }}" style="{{ m.Style }}" aria-label="{{ m.Name }}"{% if m.Selected %} aria-current="page"{% endif %}><ellipse class="ring" rx="{{ m.RingX }}" ry="{{ m.RingY }}"/>{{ m.Block | raw }}{% for p in m.Pictures %}<image x="{{ p.X }}" y="{{ p.Y }}" width="{{ p.Width }}" height="{{ p.Height }}" data-sources="{{ p.Sources }}"/>{% endfor %}</a>
+          <a class="landmark" href="{{ m.Href }}" hx-get="{{ m.Href }}" style="{{ m.Style }}" aria-label="{{ m.Name }}"{% if m.Selected %} aria-current="page"{% endif %}><ellipse class="ring" rx="{{ m.RingX }}" ry="{{ m.RingY }}"/>{% if m.Block != "" %}<g class="block">{{ m.Block | raw }}</g>{% endif %}{% for p in m.Pictures %}<image x="{{ p.X }}" y="{{ p.Y }}" width="{{ p.Width }}" height="{{ p.Height }}" data-sources="{{ p.Sources }}"/>{% endfor %}</a>
           {% endfor %}
         </g>
         <g id="properties">
           {% for b in model.Buildings %}
-          <a class="building" href="{{ b.Href }}" hx-get="{{ b.Href }}" style="{{ b.Style }}" aria-label="{{ b.Name }}"{% if b.Selected %} aria-current="page"{% endif %}><polygon class="ring" points="{{ b.Plot }}"/><image x="{{ b.Picture.X }}" y="{{ b.Picture.Y }}" width="{{ b.Picture.Width }}" height="{{ b.Picture.Height }}" data-sources="{{ b.Picture.Sources }}"/></a>
+          <a class="building" href="{{ b.Href }}" hx-get="{{ b.Href }}" style="{{ b.Style }}" aria-label="{{ b.Name }}"{% if b.Selected %} aria-current="page"{% endif %}><polygon class="ring" points="{{ b.Plot }}"/>{% if b.Picture %}<image x="{{ b.Picture.X }}" y="{{ b.Picture.Y }}" width="{{ b.Picture.Width }}" height="{{ b.Picture.Height }}" data-sources="{{ b.Picture.Sources }}"/>{% else %}<polygon class="block" points="{{ b.Plot }}"/>{% endif %}</a>
           {% endfor %}
         </g>
         <g id="decorations"></g>
@@ -39,11 +39,18 @@
     {% assign panel = model.Panel %}{% include model.PanelTemplate %}
   </aside>
 
-  <mini-map src="{{ '/map/mini.svg' | asset }}" hidden><svg viewBox="{{ model.Bounds }}" role="img" aria-label="Overview: drag to move the map">
+  {% comment %} settle:0, or htmx would undo what the components set on the new map (sizes, positions) a moment after the swap. {% endcomment %}
+  <div id="overview">
+  <mini-map src="{{ model.Minimap }}" hidden><svg viewBox="{{ model.Bounds }}" role="img" aria-label="Overview: drag to move the map">
     <g class="ground"></g>
     {% for m in model.Markers %}<circle cx="{{ m.X }}" cy="{{ m.Y }}" r="130"/>{% endfor %}
     <rect/>
   </svg></mini-map>
+  <form method="post" action="/settings/side" aria-label="Side of the city" hx-post="/settings/side" hx-target="city-map" hx-select="city-map" hx-swap="outerHTML settle:0" hx-push-url="false">
+    {% for s in model.Sides %}<button id="side-{{ s.Value }}" name="side" value="{{ s.Value }}" title="{{ s.Hint }}" aria-pressed="{% if s.Current %}true{% else %}false{% endif %}">{{ s.Text }}</button>
+    {% endfor %}
+  </form>
+  </div>
 
   <nav id="camera" aria-label="Map controls" hidden>
     <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>

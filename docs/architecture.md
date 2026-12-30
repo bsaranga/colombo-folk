@@ -13,8 +13,8 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
   writing the small part we need. If a library is still the better choice, say why.
 - **The server owns the state.** What the player sees and may do next is in the HTML it
   sends. The browser does not keep its own copy of game data or work out the rules.
-- **Cookies are for preferences and settings only,** never for game state. There are none
-  yet.
+- **Cookies are for preferences and settings only,** never for game state. The only one so
+  far is `side`, the side of the city the map is seen from.
 - **Passing state may live in a component,** such as where the camera is or which tiles have
   loaded. It is lost on reload, and nothing in the game may depend on it.
 - **Use HTTP as designed.** Each thing has its own URL, `GET` never changes anything, and
@@ -28,6 +28,10 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
 | `/places` | every place |
 | `/places/{slug}` | one place and its neighbours |
 | `/buildings/{slug}` | one building and its neighbours |
+
+`POST /settings/side` changes the side of the city the map is seen from. It sets a cookie
+and answers 303 back to the page the player was on. It is an ordinary form; with htmx, the
+new page's `<city-map>` replaces the old one and keeps looking at the same ground.
 
 Opened directly, each URL is a full page: the map with that panel. When htmx asks
 for the same URL it sends `HX-Request-Type: partial` and gets only the panel, since
@@ -89,5 +93,5 @@ Buying a property, for example:
 4. Return a refused purchase as 422 with the form and the reason. htmx error
    handling is set on `<body>` in `_layout.liquid`: other errors leave the page
    alone and show a message. Add an `hx-status:422` rule there with the first form.
-5. Add antiforgery tokens with the first form. There are none yet because nothing
-   changes state.
+5. Add antiforgery tokens with the first form that changes the game. There are none yet:
+   the only form sets a harmless preference.

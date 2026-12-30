@@ -8,8 +8,8 @@ namespace ColomboFolk.World;
 /// picture is on screen.</summary>
 public sealed record PictureView(double X, double Y, double Width, double Height, string Sources)
 {
-    public static PictureView From(string name, Sprite sprite, double x, double y, Assets assets) => new(
+    public static PictureView From(Side side, string name, Sprite sprite, double x, double y, Assets assets) => new(
         x, y, sprite.Width, sprite.Height,
         string.Join(", ", sprite.Widths.Select((width, i) =>
-            $"{width} {assets.Url(i == sprite.Widths.Length - 1 ? $"/sprites/{name}.webp" : $"/sprites/{name}-{width}.webp")}")));
+            $"{width} {assets.Url(i == sprite.Widths.Length - 1 ? $"/sprites/{side.Name()}/{name}.webp" : $"/sprites/{side.Name()}/{name}-{width}.webp")}")));
 }

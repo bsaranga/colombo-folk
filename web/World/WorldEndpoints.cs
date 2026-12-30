@@ -28,13 +28,13 @@ public static class WorldEndpoints
 
     private static Page Show(HttpContext http, string title, string panelView, object? panel = null)
     {
-        http.Response.Headers.Vary = "HX-Request-Type";
+        http.Response.Headers.Vary = "HX-Request-Type, Cookie";
         if (http.Request.Headers["HX-Request-Type"] == "partial")
             return Page.Fragment("panel", new PanelView(panelView, panel), title);
 
         var services = http.RequestServices;
         var map = MapView.From(
-            services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
+            Sides.Preferred(http), services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
             services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue,
             services.GetRequiredService<IOptionsMonitor<ZoomLimits>>().CurrentValue, services.GetRequiredService<Assets>(),
             panelView, panel, http.Request.Path.Value ?? "/");

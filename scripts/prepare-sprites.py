@@ -2,7 +2,11 @@
 """Fit building pictures to the map: exact angle, true scale, clean edges.
 
 in:   data/assets/sprites.json and the pictures it names
-out:  web/wwwroot/sprites/<name>.webp and smaller <name>-<width>.webp, web/Data/sprites.json
+out:  web/wwwroot/sprites/<side>/<name>.webp and smaller <name>-<width>.webp,
+      web/Data/sprites.json, which lists the pictures of each side
+
+A picture is only right from one side of the map. "side" says which: starboard if left
+out, or larboard. Pictures of the same building from both sides share one name.
 
 For each picture, sprites.json gives three ground corners in pixels (left, front,
 right) and the real length in metres of the wall between left and front. Generated
@@ -27,7 +31,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from geo_transform import ACROSS, UP
+from geo_transform import ACROSS, SIDES, UP
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "data" / "assets"
@@ -44,20 +48,25 @@ def load(spec):
     return image.crop(box), box[0], box[1]
 
 
-def save(image, name):
+def side_of(spec):
+    return spec.get("side", "starboard")
+
+
+def save(image, spec):
     """Writes the picture and its smaller copies. Returns the widths, smallest first."""
-    IMAGES.mkdir(parents=True, exist_ok=True)
-    image.save(IMAGES / f"{name}.webp", quality=88, method=6)
+    folder, name = IMAGES / side_of(spec), spec["name"]
+    folder.mkdir(parents=True, exist_ok=True)
+    image.save(folder / f"{name}.webp", quality=88, method=6)
     widths = [w for w in SMALLER if w < image.width * .8]
     for w in widths:
         small = image.resize((w, round(image.height * w / image.width)), Image.LANCZOS)
-        small.save(IMAGES / f"{name}-{w}.webp", quality=85, method=6)
+        small.save(folder / f"{name}-{w}.webp", quality=85, method=6)
     return [*widths, image.width]
 
 
 def prepare_guided(spec):
     image, left, top = load(spec)
-    widths = save(image, spec["name"])
+    widths = save(image, spec)
     metres = lambda pixels: round(pixels / spec["scale"], 3)
     return {
         "frontage": 0, "depth": 0, "turn": 0,       # no plot: placed by its anchor
@@ -89,7 +98,7 @@ def prepare(spec):
 
     image, left, top = load(spec)
     image = image.resize((round(image.width * sx), round(image.height * sy)), Image.LANCZOS)
-    widths = save(image, spec["name"])
+    widths = save(image, spec)
 
     metres = lambda pixels: round(pixels / ppm, 3)
     return {
@@ -103,8 +112,10 @@ def prepare(spec):
 
 
 specs = json.loads((ASSETS / "sprites.json").read_text())
+sprites = {side: {} for side in SIDES}
 with ThreadPoolExecutor(4) as pool:
-    sprites = {spec["name"]: sprite for spec, sprite in zip(specs, pool.map(prepare, specs))}
+    for spec, sprite in zip(specs, pool.map(prepare, specs)):
+        sprites[side_of(spec)][spec["name"]] = sprite
+        size = (IMAGES / side_of(spec) / f"{spec['name']}.webp").stat().st_size / 1024
+        print(f"{side_of(spec)} {spec['name']}: {sprite['width']:.0f} x {sprite['height']:.0f} m picture, {size:.0f} KiB")
 (ROOT / "web" / "Data" / "sprites.json").write_text(json.dumps(sprites, indent=2) + "\n")
-for name, s in sprites.items():
-    print(f"{name}: {s['width']:.0f} x {s['height']:.0f} m picture, {(IMAGES / (name + '.webp')).stat().st_size / 1024:.0f} KiB")
