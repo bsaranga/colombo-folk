@@ -1,8 +1,8 @@
-using ColomboCommons.World;
+using ColomboFolk.World;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ColomboCommons.Tests;
+namespace ColomboFolk.Tests;
 
 public class ProjectionTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {

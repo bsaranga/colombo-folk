@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace ColomboCommons.World;
+namespace ColomboFolk.World;
 
 /// <summary>A real location in the game world. East/North are metres from the map
 /// origin; X/Y are the same point in map units.</summary>

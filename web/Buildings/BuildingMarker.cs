@@ -1,7 +1,7 @@
 using System.Globalization;
-using ColomboCommons.World;
+using ColomboFolk.World;
 
-namespace ColomboCommons.Buildings;
+namespace ColomboFolk.Buildings;
 
 /// <summary>One building on the map, always at true scale. Span is how many metres of
 /// map to show around it when it is opened.</summary>

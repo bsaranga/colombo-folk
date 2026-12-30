@@ -1,7 +1,7 @@
-using ColomboCommons.Buildings;
-using ColomboCommons.Rendering;
+using ColomboFolk.Buildings;
+using ColomboFolk.Rendering;
 
-namespace ColomboCommons.World;
+namespace ColomboFolk.World;
 
 /// <summary>
 /// Every URL here is a page: the map with something in its panel. htmx asks for the
@@ -11,7 +11,7 @@ public static class WorldEndpoints
 {
     public static void MapWorld(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/", (HttpContext http) => Show(http, "Colombo Commons", "partials/nothing"));
+        routes.MapGet("/", (HttpContext http) => Show(http, "Colombo Folk", "partials/nothing"));
 
         routes.MapGet("/places", (HttpContext http, WorldMap world, BuildingCatalog buildings) =>
             Show(http, "Places", "partials/places", PlaceList.From(world, buildings)));

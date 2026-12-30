@@ -1,7 +1,7 @@
 using System.Text.Json;
-using ColomboCommons.World;
+using ColomboFolk.World;
 
-namespace ColomboCommons.Buildings;
+namespace ColomboFolk.Buildings;
 
 /// <summary>Picture of a building, in metres. FrontX/FrontY is where its nearest ground
 /// corner sits inside the picture. Turn is degrees anticlockwise from facing due west. Written by scripts/prepare-sprites.py.</summary>

@@ -1,4 +1,4 @@
-namespace ColomboCommons.World;
+namespace ColomboFolk.World;
 
 public readonly record struct Ground(double East, double North)
 {

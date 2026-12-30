@@ -1,6 +1,6 @@
 # Region selection
 
-This folder holds the **authoritative playable-area boundary** for Colombo Commons.
+This folder holds the **authoritative playable-area boundary** for Colombo Folk.
 
 | File | Purpose |
 |------|---------|

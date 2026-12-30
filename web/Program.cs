@@ -1,6 +1,6 @@
-using ColomboCommons.Buildings;
-using ColomboCommons.Rendering;
-using ColomboCommons.World;
+using ColomboFolk.Buildings;
+using ColomboFolk.Rendering;
+using ColomboFolk.World;
 
 var builder = WebApplication.CreateBuilder(args);
 

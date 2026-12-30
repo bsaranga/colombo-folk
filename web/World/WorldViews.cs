@@ -1,7 +1,7 @@
 using System.Globalization;
-using ColomboCommons.Buildings;
+using ColomboFolk.Buildings;
 
-namespace ColomboCommons.World;
+namespace ColomboFolk.World;
 
 // What the templates see. Links and wording are decided here, so a template never
 // works out for itself what the player may do next.

@@ -3,7 +3,7 @@ using System.Text.Encodings.Web;
 using Fluid;
 using Microsoft.Extensions.FileProviders;
 
-namespace ColomboCommons.Rendering;
+namespace ColomboFolk.Rendering;
 
 /// <summary>Renders Views/*.liquid. Output is HTML-escaped unless a template says "| raw".</summary>
 public sealed class ViewRenderer

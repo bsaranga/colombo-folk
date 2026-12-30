@@ -1,4 +1,4 @@
-# Colombo Commons
+# Colombo Folk
 
 A persistent multiplayer GPS city game set in Colombo, Sri Lanka. So far it has
 the map: real Colombo geography drawn as a city-builder board seen from above at an angle.
@@ -16,7 +16,7 @@ Needs the .NET 10 SDK.
 
 ```bash
 dotnet watch --project web       # http://localhost:5090
-dotnet test ColomboCommons.slnx
+dotnet test ColomboFolk.slnx
 ```
 
 ## Rebuild the map
