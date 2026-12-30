@@ -74,13 +74,29 @@ Ground polygons are simplified game geography, not legal plot boundaries.
 
 | To change | Edit |
 |---|---|
-| Ground colours, minimum road widths, zoom levels for detail | `scripts/map-style.css` |
+| Colours | `web/appsettings.json` (no rebuild needed, see below) |
+| Minimum road widths, zoom levels for detail | `scripts/map-style.css` |
 | Landmark and label styles | `web/wwwroot/css/map.css` (no rebuild needed) |
 | Default road widths | `ROADS` in `scripts/generate-map.py` |
 | Which OSM tags count as what | top of `scripts/extract-features.py` |
 | Landmarks shown | `data/landmarks.json` |
 
 Rerun the scripts after the others. The generated files are overwritten each time.
+
+## Colour schemes
+
+`web/appsettings.json` holds the schemes, and `Map:Scheme` picks one. `day` names every
+colour; the others list only what they change. Refresh the page to see an edit.
+
+- **Daylight only.** The app checks the schemes when it starts, and refuses ground, water
+  and plant colours that are too dark, as well as unknown names and values that are not
+  colours. A mistake made while it runs shows as an error page until it is fixed.
+- **`Pictures`** shifts the landmark paintings to match: `Hue` in degrees (-30 to 30),
+  `Saturation` (0.5 to 1.5) and `Value`, the brightness (0.85 to 1.15). The browser does
+  this with CSS filters, which come close to a true HSV shift but are not identical.
+- To try a scheme once: `Map__Scheme=monsoon dotnet watch --project web`.
+- The colours of `day` are also written into `geography.svg`, for browsers without
+  JavaScript. Rerun `generate-map.py` after changing them.
 
 ## Painting a landmark
 

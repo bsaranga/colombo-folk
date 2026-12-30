@@ -23,7 +23,7 @@ JavaScript.
 ```
 web/World/       places and suburbs: data, endpoints, view models
 web/Buildings/   buildings and their pictures
-web/Rendering/   Liquid templates to HTML
+web/Rendering/   Liquid templates to HTML, colour schemes
 web/Views/       templates
 web/wwwroot/js/  map.js (camera only), projection.js, htmx 4.0.2
 ```

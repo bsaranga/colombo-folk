@@ -4,7 +4,7 @@
   --panel-bg: rgba(38, 35, 33, 0.9);
   --text: #f6eedc;
   --muted: #c3b8a3;
-  --accent: #ffc933;
+  --accent: var(--map-accent);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--text);
 }
@@ -13,7 +13,7 @@
 [hidden] { display: none !important; }
 
 /* Neutral on purpose: outside the region is "no data", not water. */
-body { height: 100dvh; overflow: hidden; background: #35302d; }
+body { height: 100dvh; overflow: hidden; background: var(--map-background); }
 
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

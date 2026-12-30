@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Encodings.Web;
 using Fluid;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 namespace ColomboFolk.Rendering;
 
@@ -11,11 +12,13 @@ public sealed class ViewRenderer
     private readonly FluidParser _parser = new();
     private readonly TemplateOptions _options;
     private readonly PhysicalFileProvider _views;
+    private readonly IOptionsMonitor<ColourOptions> _colours;
     private readonly bool _cache;
     private readonly ConcurrentDictionary<string, IFluidTemplate> _templates = new();
 
-    public ViewRenderer(IWebHostEnvironment env)
+    public ViewRenderer(IWebHostEnvironment env, IOptionsMonitor<ColourOptions> colours)
     {
+        _colours = colours;
         _views = new PhysicalFileProvider(Path.Combine(env.ContentRootPath, "Views"));
         _cache = !env.IsDevelopment();   // in development, edits show on refresh
         _options = new TemplateOptions
@@ -31,7 +34,7 @@ public sealed class ViewRenderer
         var body = await RenderOneAsync(view, new() { ["model"] = model, ["title"] = title });
         return layout is null
             ? body
-            : await RenderOneAsync(layout, new() { ["content"] = body, ["title"] = title });
+            : await RenderOneAsync(layout, new() { ["content"] = body, ["title"] = title, ["colours"] = _colours.CurrentValue.ToCss() });
     }
 
     private async Task<string> RenderOneAsync(string view, Dictionary<string, object?> values)

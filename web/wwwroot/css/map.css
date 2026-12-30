@@ -16,9 +16,11 @@
 }
 /* Buildings are always at true scale. */
 .building { transform: translate(var(--x), var(--y)); pointer-events: auto; cursor: pointer; outline: none; }
+/* Each colour scheme shifts the pictures to match its ground. */
+:is(.landmark, .building) > :not(.ring) { filter: var(--map-pictures); }
 .floors { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 1.2; }
 .ring {
-  display: none; fill: none; stroke: var(--accent); stroke-width: 2.5px;
+  display: none; fill: none; stroke: var(--map-accent); stroke-width: 2.5px;
   vector-effect: non-scaling-stroke; pointer-events: none;
 }
 :is([aria-current], :focus-visible) > .ring { display: inline; }
@@ -28,9 +30,9 @@
 #labels text {
   transform: translate(var(--x), var(--y)) scale(var(--mpp));
   text-anchor: middle;
-  font: 600 11px system-ui, sans-serif; fill: #2f3a3d;
-  stroke: #fbf5e6; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke;
+  font: 600 11px system-ui, sans-serif; fill: var(--map-label);
+  stroke: var(--map-label-halo); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke;
 }
 #labels .landmark-name { transform: translate(var(--x), calc(var(--y) + max(1, var(--grow) * var(--mpp)) * var(--drop) * 1px + var(--mpp) * 12px)) scale(var(--mpp)); }
-#labels .suburb { font-weight: 500; font-size: 10px; letter-spacing: .06em; fill: #6b6350; stroke-opacity: .7; }
+#labels .suburb { font-weight: 500; font-size: 10px; letter-spacing: .06em; fill: var(--map-suburb); stroke-opacity: .7; }
 #labels .hidden { display: none; }

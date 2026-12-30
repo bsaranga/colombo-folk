@@ -4,6 +4,10 @@ using ColomboFolk.World;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddOptions<ColourOptions>()
+    .BindConfiguration("Map", binder => binder.ErrorOnUnknownConfiguration = true)
+    .Validate(options => options.Check())
+    .ValidateOnStart();
 builder.Services.AddSingleton<ViewRenderer>();
 builder.Services.AddSingleton(services =>
 {
@@ -30,6 +34,3 @@ app.Map("/error", () => Page.View("errors/500", title: "Something went wrong", s
 app.MapFallback(() => Page.View("errors/404", title: "Not found", statusCode: 404));
 
 app.Run();
-
-// Lets the tests host the app in memory.
-public partial class Program;
