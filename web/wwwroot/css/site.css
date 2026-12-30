@@ -1,5 +1,4 @@
-/* Page and panels. The map itself: map.css (landmarks, labels) and
-   scripts/map-style.css (ground, embedded in geography.svg). */
+/* Page and panels. The map itself: map.css (landmarks, labels, minimap) and ground.css. */
 :root {
   --panel-bg: rgba(38, 35, 33, 0.9);
   --text: #f6eedc;

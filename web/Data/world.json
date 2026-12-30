@@ -7,6 +7,171 @@
   15691,
   10359
  ],
+ "levels": [
+  {
+   "size": 16000,
+   "until": 6,
+   "tiles": [
+    "0-0"
+   ]
+  },
+  {
+   "size": 4000,
+   "until": 2,
+   "tiles": [
+    "0-0",
+    "0-1",
+    "0-2",
+    "1-0",
+    "1-1",
+    "1-2",
+    "2-0",
+    "2-1",
+    "2-2",
+    "3-0",
+    "3-1",
+    "3-2"
+   ]
+  },
+  {
+   "size": 1000,
+   "until": 0,
+   "tiles": [
+    "0-4",
+    "0-5",
+    "0-6",
+    "0-7",
+    "0-8",
+    "0-9",
+    "1-3",
+    "1-4",
+    "1-5",
+    "1-6",
+    "1-7",
+    "1-8",
+    "1-9",
+    "2-2",
+    "2-3",
+    "2-4",
+    "2-5",
+    "2-6",
+    "2-7",
+    "2-8",
+    "2-9",
+    "3-1",
+    "3-2",
+    "3-3",
+    "3-4",
+    "3-5",
+    "3-6",
+    "3-7",
+    "3-8",
+    "3-9",
+    "4-0",
+    "4-1",
+    "4-2",
+    "4-3",
+    "4-4",
+    "4-5",
+    "4-6",
+    "4-7",
+    "4-8",
+    "4-9",
+    "5-0",
+    "5-1",
+    "5-2",
+    "5-3",
+    "5-4",
+    "5-5",
+    "5-6",
+    "5-7",
+    "5-8",
+    "5-9",
+    "6-0",
+    "6-1",
+    "6-2",
+    "6-3",
+    "6-4",
+    "6-5",
+    "6-6",
+    "6-7",
+    "6-8",
+    "6-9",
+    "7-1",
+    "7-2",
+    "7-3",
+    "7-4",
+    "7-5",
+    "7-6",
+    "7-7",
+    "7-8",
+    "7-9",
+    "8-1",
+    "8-2",
+    "8-3",
+    "8-4",
+    "8-5",
+    "8-6",
+    "8-7",
+    "8-8",
+    "8-9",
+    "9-1",
+    "9-2",
+    "9-3",
+    "9-4",
+    "9-5",
+    "9-6",
+    "9-7",
+    "9-8",
+    "9-9",
+    "9-10",
+    "10-1",
+    "10-2",
+    "10-3",
+    "10-4",
+    "10-5",
+    "10-6",
+    "10-7",
+    "10-8",
+    "10-9",
+    "10-10",
+    "11-1",
+    "11-2",
+    "11-3",
+    "11-4",
+    "11-5",
+    "11-6",
+    "11-7",
+    "11-8",
+    "11-9",
+    "11-10",
+    "12-2",
+    "12-3",
+    "12-4",
+    "12-5",
+    "12-6",
+    "12-7",
+    "12-8",
+    "12-9",
+    "12-10",
+    "13-2",
+    "13-3",
+    "13-4",
+    "13-5",
+    "13-6",
+    "13-7",
+    "13-8",
+    "14-3",
+    "14-4",
+    "14-5",
+    "14-6",
+    "15-3",
+    "15-4",
+    "15-5",
+    "15-6"
+   ]
+  }
+ ],
  "places": [
   {
    "slug": "premadasa-stadium",
@@ -21,7 +186,14 @@
    "grow": 0.0798,
    "drop": 133,
    "radius": 112,
-   "sprite": "<image href=\"/sprites/premadasa-stadium.webp\" x=\"-148.93\" y=\"-158.26\" width=\"299.403\" height=\"262.43\"/>"
+   "pictures": [
+    {
+     "sprite": "premadasa-stadium",
+     "x": -148.93,
+     "y": -158.26
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "st-anthonys-shrine",
@@ -36,7 +208,14 @@
    "grow": 0.358,
    "drop": 21,
    "radius": 27,
-   "sprite": "<image href=\"/sprites/st-anthonys-shrine.webp\" x=\"-29.90\" y=\"-24.18\" width=\"61.588\" height=\"42.392\"/>"
+   "pictures": [
+    {
+     "sprite": "st-anthonys-shrine",
+     "x": -29.9,
+     "y": -24.18
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "red-mosque",
@@ -51,7 +230,14 @@
    "grow": 0.3082,
    "drop": 32,
    "radius": 35,
-   "sprite": "<image href=\"/sprites/red-mosque.webp\" x=\"-35.32\" y=\"-35.14\" width=\"76.403\" height=\"60.365\"/>"
+   "pictures": [
+    {
+     "sprite": "red-mosque",
+     "x": -35.32,
+     "y": -35.14
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "lotus-tower",
@@ -66,7 +252,14 @@
    "grow": 0.2076,
    "drop": 51,
    "radius": 42,
-   "sprite": "<image href=\"/sprites/lotus-tower.webp\" x=\"-50.04\" y=\"-308.91\" width=\"100.606\" height=\"344.962\"/>"
+   "pictures": [
+    {
+     "sprite": "lotus-tower",
+     "x": -50.04,
+     "y": -308.91
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "fort-railway-station",
@@ -81,7 +274,14 @@
    "grow": 0.2607,
    "drop": 35,
    "radius": 43,
-   "sprite": "<image href=\"/sprites/fort-railway-station.webp\" x=\"-48.82\" y=\"-37.12\" width=\"102.812\" height=\"72.153\"/>"
+   "pictures": [
+    {
+     "sprite": "fort-railway-station",
+     "x": -48.82,
+     "y": -37.12
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "town-hall",
@@ -96,7 +296,14 @@
    "grow": 0.1615,
    "drop": 66,
    "radius": 61,
-   "sprite": "<image href=\"/sprites/town-hall.webp\" x=\"-76.02\" y=\"-43.24\" width=\"152.207\" height=\"81.374\"/>"
+   "pictures": [
+    {
+     "sprite": "town-hall",
+     "x": -76.02,
+     "y": -43.24
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "colombo-lighthouse",
@@ -111,7 +318,14 @@
    "grow": 1.0352,
    "drop": 14,
    "radius": 8,
-   "sprite": "<image href=\"/sprites/colombo-lighthouse.webp\" x=\"-20.07\" y=\"-27.07\" width=\"35.254\" height=\"41.388\"/>"
+   "pictures": [
+    {
+     "sprite": "colombo-lighthouse",
+     "x": -20.07,
+     "y": -27.07
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "old-parliament",
@@ -126,7 +340,19 @@
    "grow": 0.0903,
    "drop": 98,
    "radius": 129,
-   "sprite": "<g transform=\"translate(27.91 -20.28)\"><image href=\"/sprites/secretariat.webp\" x=\"-93.55\" y=\"-84.34\" width=\"187.815\" height=\"150.752\"/></g><g transform=\"translate(-83.80 60.90)\"><image href=\"/sprites/old-parliament.webp\" x=\"-35.38\" y=\"-39.17\" width=\"72.713\" height=\"63.878\"/></g>"
+   "pictures": [
+    {
+     "sprite": "secretariat",
+     "x": -65.64,
+     "y": -104.62
+    },
+    {
+     "sprite": "old-parliament",
+     "x": -119.18,
+     "y": 21.73
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "bmich",
@@ -141,7 +367,14 @@
    "grow": 0.1438,
    "drop": 64,
    "radius": 54,
-   "sprite": "<image href=\"/sprites/bmich.webp\" x=\"-66.97\" y=\"-68.37\" width=\"133.725\" height=\"115.015\"/>"
+   "pictures": [
+    {
+     "sprite": "bmich",
+     "x": -66.97,
+     "y": -68.37
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "nelum-pokuna-theatre",
@@ -156,7 +389,14 @@
    "grow": 0.1523,
    "drop": 61,
    "radius": 51,
-   "sprite": "<image href=\"/sprites/nelum-pokuna-theatre.webp\" x=\"-61.02\" y=\"-73.41\" width=\"122.692\" height=\"113.531\"/>"
+   "pictures": [
+    {
+     "sprite": "nelum-pokuna-theatre",
+     "x": -61.02,
+     "y": -73.41
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "one-galle-face",
@@ -171,7 +411,14 @@
    "grow": 0.104,
    "drop": 147,
    "radius": 161,
-   "sprite": "<image href=\"/sprites/one-galle-face.webp\" x=\"-197.16\" y=\"-200.88\" width=\"373.057\" height=\"300.51\"/>"
+   "pictures": [
+    {
+     "sprite": "one-galle-face",
+     "x": -197.16,
+     "y": -200.88
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "independence-memorial-hall",
@@ -186,7 +433,14 @@
    "grow": 0.225,
    "drop": 41,
    "radius": 36,
-   "sprite": "<image href=\"/sprites/independence-memorial-hall.webp\" x=\"-41.56\" y=\"-22.25\" width=\"83.117\" height=\"40.574\"/>"
+   "pictures": [
+    {
+     "sprite": "independence-memorial-hall",
+     "x": -41.56,
+     "y": -22.25
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "seema-malaka",
@@ -201,7 +455,14 @@
    "grow": 0.2268,
    "drop": 33,
    "radius": 39,
-   "sprite": "<image href=\"/sprites/seema-malaka.webp\" x=\"-46.08\" y=\"-17.69\" width=\"79.661\" height=\"32.465\"/>"
+   "pictures": [
+    {
+     "sprite": "seema-malaka",
+     "x": -46.08,
+     "y": -17.69
+    }
+   ],
+   "block": ""
   },
   {
    "slug": "national-museum",
@@ -216,7 +477,14 @@
    "grow": 0.1489,
    "drop": 67,
    "radius": 65,
-   "sprite": "<image href=\"/sprites/national-museum.webp\" x=\"-76.19\" y=\"-65.61\" width=\"146.162\" height=\"121.021\"/>"
+   "pictures": [
+    {
+     "sprite": "national-museum",
+     "x": -76.19,
+     "y": -65.61
+    }
+   ],
+   "block": ""
   }
  ],
  "suburbs": [

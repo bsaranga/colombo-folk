@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Encodings.Web;
 using Fluid;
+using Fluid.Values;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 
@@ -16,7 +17,7 @@ public sealed class ViewRenderer
     private readonly bool _cache;
     private readonly ConcurrentDictionary<string, IFluidTemplate> _templates = new();
 
-    public ViewRenderer(IWebHostEnvironment env, IOptionsMonitor<ColourOptions> colours)
+    public ViewRenderer(IWebHostEnvironment env, IOptionsMonitor<ColourOptions> colours, Assets assets)
     {
         _colours = colours;
         _views = new PhysicalFileProvider(Path.Combine(env.ContentRootPath, "Views"));
@@ -27,6 +28,7 @@ public sealed class ViewRenderer
             // Safe because templates are written by us, never by players.
             MemberAccessStrategy = UnsafeMemberAccessStrategy.Instance,
         };
+        _options.Filters.AddFilter("asset", (path, _, _) => new StringValue(assets.Url(path.ToStringValue())));
     }
 
     public async Task<string> RenderAsync(string view, object? model, string title, string? layout)

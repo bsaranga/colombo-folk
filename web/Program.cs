@@ -8,6 +8,12 @@ builder.Services.AddOptions<ColourOptions>()
     .BindConfiguration("Map", binder => binder.ErrorOnUnknownConfiguration = true)
     .Validate(options => options.Check())
     .ValidateOnStart();
+builder.Services.AddOptions<StartView>()
+    .BindConfiguration("Start", binder => binder.ErrorOnUnknownConfiguration = true)
+    .Validate(start => start is { Lat: > 6 and < 8, Lon: > 79 and < 81, Width: >= 100 and <= 5000 },
+        "appsettings.json, Start: needs Lat and Lon in Colombo, and Width from 100 to 5000 metres")
+    .ValidateOnStart();
+builder.Services.AddSingleton<Assets>();
 builder.Services.AddSingleton<ViewRenderer>();
 builder.Services.AddSingleton(services =>
 {
@@ -26,6 +32,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseResponseCompression();
+app.UsePermanentAssetCaching();
 app.MapStaticAssets();
 
 app.MapWorld();

@@ -4,8 +4,9 @@ using ColomboFolk.World;
 namespace ColomboFolk.Buildings;
 
 /// <summary>Picture of a building, in metres. FrontX/FrontY is where its nearest ground
-/// corner sits inside the picture. Turn is degrees anticlockwise from facing due west. Written by scripts/prepare-sprites.py.</summary>
-public sealed record Sprite(double Frontage, double Depth, double Turn, double Width, double Height, double FrontX, double FrontY);
+/// corner sits inside the picture. Turn is degrees anticlockwise from facing due west. Widths are the pixel
+/// widths it is available in, smallest first. Written by scripts/prepare-sprites.py.</summary>
+public sealed record Sprite(double Frontage, double Depth, double Turn, double Width, double Height, double FrontX, double FrontY, int[] Widths);
 
 /// <summary>A building shown as a picture. Lat/Lon is the middle of its plot. Its
 /// direction is fixed by the picture: see Sprite.Turn.</summary>

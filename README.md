@@ -28,7 +28,7 @@ Only needed when the region, the OpenStreetMap data or the drawing changes. Need
 scripts/download-osm.sh              # once: Geofabrik Sri Lanka extract, ~145 MB
 scripts/clip-region.sh               # cut it down to the region
 python3 scripts/extract-features.py  # sort it into data/region/features/*.geojson
-python3 scripts/generate-map.py      # draw web/wwwroot/map/geography.svg and web/Data/world.json
+python3 scripts/generate-map.py      # draw web/wwwroot/map/ and web/Data/world.json
 ```
 
 To change only colours or road widths, rerun just the last step. Restart the app
@@ -51,7 +51,7 @@ file and rebuild.
 ```
 web/                  the app (ASP.NET Core, Liquid templates, htmx)
 tests/                tests that run the app in memory
-scripts/              the offline map pipeline (Python), and map-style.css
+scripts/              the offline map pipeline (Python)
 data/landmarks.json   the few buildings shown, by OpenStreetMap id
 data/region/          boundary, clipped extract, extracted layers
 data/osm/             country extract

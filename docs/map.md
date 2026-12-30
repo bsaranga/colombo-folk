@@ -2,12 +2,16 @@
 
 Two SVGs stacked on top of each other and moved by the same camera:
 
-- **Geography** is `web/wwwroot/map/geography.svg`, generated offline and cached.
-  htmx loads it once the page is up.
+- **The ground** comes from tiles in `web/wwwroot/map/`, generated offline.
 - **The game world** is rendered by the server into the page
   (`web/Views/map.liquid`) from `web/Data/world.json`. Each landmark is a link.
 
+The first view always shows 500 m of ground across the screen, whatever the device; the
+height follows from its shape. `Start` in `web/appsettings.json` sets the width and the
+middle. A place opened by its own address is shown at the same width.
+
 Drag to pan, scroll or pinch to zoom, click or tap a landmark to select it.
+Drag or click the minimap to move the map.
 From the keyboard: `+`, `-`, Tab to a landmark, Enter, Escape.
 
 ## Coordinates
@@ -35,13 +39,29 @@ Changing the angle also means redrawing every building picture.
 
 The camera is separate: `map.js` moves and scales `#geography` and `#world` together.
 
+## Loading
+
+`map.js` asks only for what is on screen, plus a margin, as the player moves and zooms:
+
+- **Tiles** come in three levels of detail (`LEVELS` in `scripts/generate-map.py`): the
+  whole region in one file, then squares of 4000 and 1000 map units with more in them.
+  Until a level has arrived, what is there from the others stays visible. The overview
+  is fetched right after the first view, so zooming out never shows a gap.
+- **Joining tiles.** Every path carries the number of its layer (`data-z`). The browser
+  puts the same layer of all tiles in one group, rather than tile next to tile, so there
+  are no seams.
+- **Pictures** exist at 256 and 640 pixels wide and in full. The smallest that is sharp
+  enough is used, and replaced when the player zooms in.
+- **Caching.** Every address contains a hash of the file (`/map/2/7-4.svg?v=3fa91c02ab`),
+  added by `web/Rendering/Assets.cs`, or `| asset` in a template. The browser may keep the
+  file for a year without asking again; a changed file has a new address.
+- A file that fails to load is tried again after three seconds.
+
 ## Layers
 
 | Group | Contents | Drawn in |
 |---|---|---|
-| `#geography` › `#slab` | front edge of the board | world units |
-| `#geography` › `#ground` | sea, land, ground cover, water, boundary, rail, roads | ground metres, projected by one matrix |
-| `#geography` › `#trees` | trees mapped in OSM | world units |
+| `#geography` | tiles: board edge, sea, land, ground cover, water, boundary, rail, roads, trees | ground metres, projected by one matrix; edge and trees in world units |
 | `#landmarks` | the initial buildings | world units |
 | `#properties` | buildings from `web/Data/buildings.json` | world units |
 | `#decorations` | empty, for the game | world units |
@@ -75,7 +95,9 @@ Ground polygons are simplified game geography, not legal plot boundaries.
 | To change | Edit |
 |---|---|
 | Colours | `web/appsettings.json` (no rebuild needed, see below) |
-| Minimum road widths, zoom levels for detail | `scripts/map-style.css` |
+| First view | `Start` in `web/appsettings.json` |
+| Minimum road widths | `web/wwwroot/css/ground.css` (no rebuild needed) |
+| What shows at which zoom, tile sizes | `LEVELS` in `scripts/generate-map.py` |
 | Landmark and label styles | `web/wwwroot/css/map.css` (no rebuild needed) |
 | Default road widths | `ROADS` in `scripts/generate-map.py` |
 | Which OSM tags count as what | top of `scripts/extract-features.py` |
@@ -95,7 +117,7 @@ colour; the others list only what they change. Refresh the page to see an edit.
   `Saturation` (0.5 to 1.5) and `Value`, the brightness (0.85 to 1.15). The browser does
   this with CSS filters, which come close to a true HSV shift but are not identical.
 - To try a scheme once: `Map__Scheme=monsoon dotnet watch --project web`.
-- The colours of `day` are also written into `geography.svg`, for browsers without
+- The colours of `day` are also written into `map/0/0-0.svg`, for browsers without
   JavaScript. Rerun `generate-map.py` after changing them.
 
 ## Painting a landmark

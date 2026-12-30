@@ -1,19 +1,19 @@
 {% comment %} Links below all swap the panel and push their URL. Without JavaScript they are ordinary links. {% endcomment %}
 <div id="app" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
-  <main id="stage" aria-label="Map of Colombo seen at an angle" data-bounds="{{ model.Bounds }}" data-origin-e="{{ model.OriginE }}" data-origin-n="{{ model.OriginN }}">
-    <div id="geography-layer" hx-get="/map/geography.svg" hx-trigger="load" hx-target="this" hx-push-url="false">
-      <noscript><img loading="lazy" src="/map/geography.svg" alt="Map of Colombo"></noscript>
-    </div>
+  <main id="stage" aria-label="Map of Colombo seen at an angle" data-bounds="{{ model.Bounds }}" data-start="{{ model.Start }}" data-origin-e="{{ model.OriginE }}" data-origin-n="{{ model.OriginN }}">
+    <noscript><img src="{{ '/map/0/0-0.svg' | asset }}" alt="Map of Colombo"></noscript>
+    <script type="application/json" id="levels">{{ model.Levels | raw }}</script>
+    <svg id="geography" class="ground" aria-hidden="true"><g></g></svg>
     <svg id="game" viewBox="{{ model.Bounds }}">
       <g id="world">
         <g id="landmarks">
           {% for m in model.Markers %}
-          <a class="landmark" href="{{ m.Href }}" hx-get="{{ m.Href }}" style="{{ m.Style }}" aria-label="{{ m.Name }}"{% if m.Selected %} aria-current="page"{% endif %}><ellipse class="ring" rx="{{ m.RingX }}" ry="{{ m.RingY }}"/>{{ m.Sprite | raw }}</a>
+          <a class="landmark" href="{{ m.Href }}" hx-get="{{ m.Href }}" style="{{ m.Style }}" aria-label="{{ m.Name }}"{% if m.Selected %} aria-current="page"{% endif %}><ellipse class="ring" rx="{{ m.RingX }}" ry="{{ m.RingY }}"/>{{ m.Block | raw }}{% for p in m.Pictures %}<image x="{{ p.X }}" y="{{ p.Y }}" width="{{ p.Width }}" height="{{ p.Height }}" data-sources="{{ p.Sources }}"/>{% endfor %}</a>
           {% endfor %}
         </g>
         <g id="properties">
           {% for b in model.Buildings %}
-          <a class="building" href="{{ b.Href }}" hx-get="{{ b.Href }}" data-span="{{ b.Span }}" style="{{ b.Style }}" aria-label="{{ b.Name }}"{% if b.Selected %} aria-current="page"{% endif %}><polygon class="ring" points="{{ b.Plot }}"/><image href="{{ b.Image }}" x="{{ b.ImageX }}" y="{{ b.ImageY }}" width="{{ b.Width }}" height="{{ b.Height }}"/></a>
+          <a class="building" href="{{ b.Href }}" hx-get="{{ b.Href }}" style="{{ b.Style }}" aria-label="{{ b.Name }}"{% if b.Selected %} aria-current="page"{% endif %}><polygon class="ring" points="{{ b.Plot }}"/><image x="{{ b.Picture.X }}" y="{{ b.Picture.Y }}" width="{{ b.Picture.Width }}" height="{{ b.Picture.Height }}" data-sources="{{ b.Picture.Sources }}"/></a>
           {% endfor %}
         </g>
         <g id="decorations"></g>
@@ -37,10 +37,16 @@
     {% assign panel = model.Panel %}{% include model.PanelTemplate %}
   </aside>
 
+  <svg id="minimap" viewBox="{{ model.Bounds }}" data-source="{{ '/map/mini.svg' | asset }}" role="img" aria-label="Overview: drag to move the map" hidden>
+    <g class="ground"></g>
+    {% for m in model.Markers %}<circle cx="{{ m.X }}" cy="{{ m.Y }}" r="130"/>{% endfor %}
+    <rect/>
+  </svg>
+
   <nav id="camera" aria-label="Map controls" hidden>
     <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>
     <button type="button" data-zoom="0.625" aria-label="Zoom out">−</button>
-    <button type="button" data-zoom="reset" aria-label="Reset view">⤢</button>
+    <button type="button" data-zoom="reset" aria-label="Back to the start">⌂</button>
   </nav>
 
   <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>

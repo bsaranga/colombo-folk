@@ -15,24 +15,24 @@ whatever the player may do next, so the browser never needs to know the rules.
 Opened directly, each URL is a full page: the map with that panel. When htmx asks
 for the same URL it sends `HX-Request-Type: partial` and gets only the panel, since
 the map on screen is still good. Both use the same template, so they cannot drift.
-Links are real links: they can be shared, Back works, and so does the site without
-JavaScript.
+Links are real links: they can be shared and Back works. Without JavaScript the links and
+an overview of the map still work, but the landmark pictures do not appear.
 
 ## Where things go
 
 ```
 web/World/       places and suburbs: data, endpoints, view models
 web/Buildings/   buildings and their pictures
-web/Rendering/   Liquid templates to HTML, colour schemes
+web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
-web/wwwroot/js/  map.js (camera only), projection.js, htmx 4.0.2
+web/wwwroot/js/  map.js (camera, loading tiles and pictures), projection.js, htmx 4.0.2
 ```
 
 - **View models decide, templates display.** Links and wording come from C#.
 - **Templates escape by default.** `| raw` is only for our own artwork and layouts,
   never for anything a player typed.
-- **JavaScript is for the camera.** Pan, zoom, label overlap and the coordinate
-  readout need an answer within a frame. Everything else goes to the server.
+- **JavaScript is for the camera.** Pan, zoom, loading what is on screen, label
+  overlap and the coordinate readout need an answer within a frame. Everything else goes to the server.
 
 ## Adding a feature
 

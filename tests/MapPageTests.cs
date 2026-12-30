@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using ColomboFolk.World;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ColomboFolk.Tests;
@@ -60,7 +61,7 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     public async Task Every_picture_on_the_map_exists()
     {
         var html = await _client.GetStringAsync("/");
-        var pictures = Regex.Matches(html, "/sprites/[^\"]+").Select(m => m.Value).Distinct().ToList();
+        var pictures = Regex.Matches(html, "/sprites/[^\", ]+").Select(m => m.Value).Distinct().ToList();
 
         Assert.NotEmpty(pictures);
         foreach (var url in pictures)
@@ -96,10 +97,37 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(url)).StatusCode);
 
     [Fact]
-    public async Task Geography_is_served_as_svg()
+    public async Task The_first_view_is_500_metres_wide()
     {
-        var response = await _client.GetAsync("/map/geography.svg");
+        var html = await _client.GetStringAsync("/");
+        var start = Regex.Match(html, "data-start=\"[^ ]+ [^ ]+ ([^\"]+)\"").Groups[1].Value;
+        // 500 m south-east on the ground, in map units
+        var (x, _) = new Ground(500 / Math.Sqrt(2), -500 / Math.Sqrt(2)).ToWorld();
+        Assert.Equal(x, double.Parse(start, System.Globalization.CultureInfo.InvariantCulture), 0.1);
+    }
+
+    [Fact]
+    public async Task Every_file_on_the_page_exists_and_is_cached_for_good()
+    {
+        var html = await _client.GetStringAsync("/");
+        var files = Regex.Matches(html, "/(?:map|sprites|css|js)/[^\", ]+").Select(m => m.Value).Distinct().ToList();
+
+        Assert.True(files.Count > 150);
+        foreach (var url in files)
+        {
+            var response = await _client.GetAsync(url);
+            Assert.True(response.IsSuccessStatusCode, url);
+            Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString().Replace("max-age=31536000, public", "public, max-age=31536000"));
+        }
+    }
+
+    [Theory]
+    [InlineData("/map/0/0-0.svg")]
+    [InlineData("/map/0/0-0.svg?v=outdated00")]
+    public async Task A_file_asked_for_without_its_current_version_is_not_kept(string url)
+    {
+        var response = await _client.GetAsync(url);
         Assert.Equal("image/svg+xml", response.Content.Headers.ContentType?.MediaType);
-        Assert.NotNull(response.Headers.ETag);
+        Assert.DoesNotContain("immutable", response.Headers.CacheControl?.ToString() ?? "");
     }
 }

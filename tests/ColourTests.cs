@@ -17,7 +17,7 @@ public class ColourTests(WebApplicationFactory<Program> factory) : IClassFixture
     {
         var client = factory.CreateClient();
         var page = await client.GetStringAsync("/");
-        var styles = await client.GetStringAsync("/map/geography.svg") + await client.GetStringAsync("/css/map.css") + await client.GetStringAsync("/css/site.css");
+        var styles = await client.GetStringAsync("/css/ground.css") + await client.GetStringAsync("/css/map.css") + await client.GetStringAsync("/css/site.css");
         var used = Regex.Matches(styles, @"var\((--map-[a-z-]+)").Select(m => m.Groups[1].Value).Distinct().ToList();
 
         Assert.True(used.Count > 30);

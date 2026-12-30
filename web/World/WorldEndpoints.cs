@@ -1,5 +1,6 @@
 using ColomboFolk.Buildings;
 using ColomboFolk.Rendering;
+using Microsoft.Extensions.Options;
 
 namespace ColomboFolk.World;
 
@@ -34,6 +35,7 @@ public static class WorldEndpoints
         var services = http.RequestServices;
         var map = MapView.From(
             services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
+            services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue, services.GetRequiredService<Assets>(),
             panelView, panel, http.Request.Path.Value ?? "/");
         return Page.View("map", map, title);
     }

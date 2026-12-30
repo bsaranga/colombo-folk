@@ -6,8 +6,17 @@
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 #stage.dragging, #stage.dragging a { cursor: grabbing; }
-#geography-layer, #geography-layer > svg, #geography-layer img, #game { position: absolute; inset: 0; width: 100%; height: 100%; }
+#geography, #game, #stage noscript img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#geography { pointer-events: none; }
 #game { pointer-events: none; }
+
+/* The whole region, with a frame around what is on screen. */
+#minimap {
+  position: fixed; top: 12px; right: 12px; width: clamp(110px, 17vw, 210px); padding: 6px;
+  background: var(--panel-bg); border-radius: 10px; cursor: pointer; touch-action: none;
+}
+#minimap circle { fill: var(--map-label); stroke: var(--map-label-halo); stroke-width: 50; }
+#minimap rect { fill: var(--map-accent); stroke: var(--map-label); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
 /* Landmarks stand at true scale up close and grow as the map zooms out. */
 .landmark {
