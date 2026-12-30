@@ -10,6 +10,10 @@ The first view always shows 500 m of ground across the screen, whatever the devi
 height follows from its shape. `Start` in `web/appsettings.json` sets the width and the
 middle. A place opened by its own address is shown at the same width.
 
+Players can zoom in until 100 m of ground reaches across the screen, and out until 75% of
+the map's area is on screen (`Zoom` in `web/appsettings.json`). The view stops at the edges
+of the map. Where the map is smaller than the screen, as on an upright phone, it is centred.
+
 Drag to pan, scroll or pinch to zoom, click or tap a landmark to select it.
 Drag or click the minimap to move the map.
 From the keyboard: `+`, `-`, Tab to a landmark, Enter, Escape.
@@ -97,6 +101,7 @@ Ground polygons are simplified game geography, not legal plot boundaries.
 |---|---|
 | Colours | `web/appsettings.json` (no rebuild needed, see below) |
 | First view | `Start` in `web/appsettings.json` |
+| Zoom limits | `Zoom` in `web/appsettings.json` |
 | Minimum road widths | `web/wwwroot/css/ground.css` (no rebuild needed) |
 | What shows at which zoom, tile sizes | `LEVELS` in `scripts/generate-map.py` |
 | Landmark and label styles | `web/wwwroot/css/map.css` (no rebuild needed) |

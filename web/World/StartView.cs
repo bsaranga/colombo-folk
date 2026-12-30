@@ -9,7 +9,7 @@ public sealed class StartView
     public double Lon { get; set; }
     public double Width { get; set; }
 
-    /// <summary>Width in map units. Straight across the screen is south-east on the
-    /// ground, where one metre is longer than one map unit.</summary>
-    public double MapWidth => Width * Math.Sqrt(2) * Ground.Across;
+    /// <summary>Metres straight across the screen in map units. That direction is
+    /// south-east on the ground, where the projection stretches a metre to 1.22 units.</summary>
+    public static double ToMapWidth(double metres) => metres * Math.Sqrt(2) * Ground.Across;
 }

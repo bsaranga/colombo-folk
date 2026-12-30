@@ -35,7 +35,8 @@ public static class WorldEndpoints
         var services = http.RequestServices;
         var map = MapView.From(
             services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
-            services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue, services.GetRequiredService<Assets>(),
+            services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue,
+            services.GetRequiredService<IOptionsMonitor<ZoomLimits>>().CurrentValue, services.GetRequiredService<Assets>(),
             panelView, panel, http.Request.Path.Value ?? "/");
         return Page.View("map", map, title);
     }

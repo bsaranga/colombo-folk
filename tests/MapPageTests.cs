@@ -107,6 +107,13 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     }
 
     [Fact]
+    public async Task Zoom_stops_at_100_metres_across_and_at_three_quarters_of_the_map()
+    {
+        var html = await _client.GetStringAsync("/");
+        Assert.Contains(" closest=\"122.5\" farthest=\"0.75\"", html);   // 100 m in map units
+    }
+
+    [Fact]
     public async Task Every_file_on_the_page_exists_and_is_cached_for_good()
     {
         var html = await _client.GetStringAsync("/");

@@ -4,8 +4,9 @@
 
    screen = world * k + (x, y), where world units are metres and k is pixels per metre.
 
-   Attributes: bounds "x y width height" and start "x y width", in map units; origin-e and
-   origin-n, the UTM position of the map origin.
+   Attributes: bounds "x y width height" and start "x y width", in map units; closest, the
+   fewest map units across the screen; farthest, the share of the map on screen when zoomed
+   all the way out; origin-e and origin-n, the UTM position of the map origin.
 
    For the parts inside it (map-part.js):
      camera, bounds, view(margin)        where the map is looking
@@ -16,7 +17,6 @@
            "map:select", detail.href. */
 import { createProjection } from "../projection.js";
 
-const MAX_K = 14;         // 14 px per metre: a single building
 const CLOSE_UP = 0.9;     // metres per pixel below which lane markings show
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -72,9 +72,10 @@ export class CityMap extends HTMLElement {
   }
 
   lookAt(x, y, k = this.camera.k) {
-    this.camera.k = k;
-    this.camera.x = this.width / 2 - x * k;
-    this.camera.y = this.height / 2 - y * k;
+    const { camera } = this;
+    camera.k = this.#limit(k);
+    camera.x = this.width / 2 - x * camera.k;
+    camera.y = this.height / 2 - y * camera.k;
     this.refresh();
   }
 
@@ -88,15 +89,29 @@ export class CityMap extends HTMLElement {
   get told() { return this.#readout.textContent; }
 
   // --- camera -----------------------------------------------------------------------
-  get #minK() { return Math.min(this.width / this.bounds.w, this.height / this.bounds.h) * 0.75; }
+  get #maxK() { return this.width / this.getAttribute("closest"); }
+
+  /** The scale that shows the "farthest" share of the map's area. */
+  get #minK() {
+    const share = +this.getAttribute("farthest");
+    const across = this.width / this.bounds.w, down = this.height / this.bounds.h;   // scales that just fit
+    const oneWay = Math.min(across, down) / share;   // cut off in one direction, all of it in the other
+    return oneWay <= Math.max(across, down) ? oneWay : Math.sqrt((across * down) / share);
+  }
+
+  #limit(k) { return clamp(k, this.#minK, this.#maxK); }
+
+  /** Keeps the edges of the map outside the screen, or centres it where it is smaller. */
+  #within(offset, screen, start, size) {
+    const spare = screen - size * this.camera.k;
+    return spare > 0 ? spare / 2 - start * this.camera.k : clamp(offset, spare - start * this.camera.k, -start * this.camera.k);
+  }
 
   #draw() {
     this.#frame = 0;
     const { camera, bounds } = this;
-    // Keep the middle of the screen over the map so it cannot be lost.
-    const cx = this.width / 2, cy = this.height / 2;
-    camera.x = clamp(camera.x, cx - (bounds.x + bounds.w) * camera.k, cx - bounds.x * camera.k);
-    camera.y = clamp(camera.y, cy - (bounds.y + bounds.h) * camera.k, cy - bounds.y * camera.k);
+    camera.x = this.#within(camera.x, this.width, bounds.x, bounds.w);
+    camera.y = this.#within(camera.y, this.height, bounds.y, bounds.h);
     const zoomed = camera.k !== this.#drawnK;
     if (zoomed) {
       this.#drawnK = camera.k;
@@ -109,7 +124,7 @@ export class CityMap extends HTMLElement {
   /** Zooms while the point (sx, sy) of the screen stays where it is. */
   #zoomAt(factor, sx = this.width / 2, sy = this.height / 2) {
     const { camera } = this;
-    const k = clamp(camera.k * factor, this.#minK, MAX_K);
+    const k = this.#limit(camera.k * factor);
     camera.x = sx - ((sx - camera.x) * k) / camera.k;
     camera.y = sy - ((sy - camera.y) * k) / camera.k;
     camera.k = k;
@@ -202,7 +217,7 @@ export class CityMap extends HTMLElement {
   #resize() {
     const { camera } = this;
     const x = (this.#width / 2 - camera.x) / camera.k, y = (this.height / 2 - camera.y) / camera.k;
-    const k = clamp((camera.k * this.width) / this.#width, this.#minK, MAX_K);
+    const k = (camera.k * this.width) / this.#width;
     this.#width = this.width;
     this.lookAt(x, y, k);
   }

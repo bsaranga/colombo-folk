@@ -61,14 +61,15 @@ public sealed record LevelView(double Size, double Until, IReadOnlyDictionary<st
 }
 
 public sealed record MapView(
-    string Bounds, double OriginE, double OriginN, string Start, string Levels,
+    string Bounds, double OriginE, double OriginN, string Start, string Closest, double Farthest, string Levels,
     IReadOnlyList<Marker> Markers, IReadOnlyList<BuildingMarker> Buildings, IReadOnlyList<Suburb> Suburbs, string PanelTemplate, object? Panel)
 {
     public static MapView From(
-        WorldMap world, BuildingCatalog buildings, StartView start, Assets assets, string panelView, object? panel, string path) => new(
+        WorldMap world, BuildingCatalog buildings, StartView start, ZoomLimits zoom, Assets assets, string panelView, object? panel, string path) => new(
         string.Join(' ', world.Bounds.Select(b => b.ToString(CultureInfo.InvariantCulture))),
         world.OriginE, world.OriginN,
-        StartAt(world, start), JsonSerializer.Serialize(world.Levels.Select((level, n) => LevelView.From(level, n, assets)), JsonSerializerOptions.Web),
+        StartAt(world, start), Units(StartView.ToMapWidth(zoom.Closest)), zoom.Farthest,
+        JsonSerializer.Serialize(world.Levels.Select((level, n) => LevelView.From(level, n, assets)), JsonSerializerOptions.Web),
         [.. world.Places.Select(p => Marker.From(p, buildings, assets, path))],
         [.. buildings.All.Select(b => BuildingMarker.From(b, buildings, world.Projection, assets, Link.To(b).Href == path))],
         world.Suburbs, panelView, panel);
@@ -77,6 +78,8 @@ public sealed record MapView(
     private static string StartAt(WorldMap world, StartView start)
     {
         var (x, y) = world.Projection.ToGround(start.Lat, start.Lon).ToWorld();
-        return string.Create(CultureInfo.InvariantCulture, $"{x:F1} {y:F1} {start.MapWidth:F1}");
+        return string.Create(CultureInfo.InvariantCulture, $"{x:F1} {y:F1} {Units(StartView.ToMapWidth(start.Width))}");
     }
+
+    private static string Units(double value) => value.ToString("F1", CultureInfo.InvariantCulture);
 }
