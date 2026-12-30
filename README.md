@@ -5,10 +5,10 @@ the map: real Colombo geography drawn as a city-builder board seen from above at
 
 | Document | What it covers |
 |---|---|
-| [`spec.md`](spec.md) | The whole game |
+| [`specifications/spec.md`](specifications/spec.md) | The whole game |
 | [`docs/architecture.md`](docs/architecture.md) | How the app is put together, and how to add a feature |
 | [`docs/map.md`](docs/map.md) | How the map is drawn, its coordinates and layers |
-| [`task-0.md`](task-0.md), [`task-1.md`](task-1.md) | The original briefs for the region and the map |
+| [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
 
 ## Run it
 
@@ -63,3 +63,8 @@ tools/region-select/  region picker (uses Leaflet; the app does not)
 Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), from the
 [Geofabrik Sri Lanka extract](https://download.geofabrik.de/asia/sri-lanka.html).
+
+## License
+
+All rights reserved. See [`LICENSE.md`](LICENSE.md). Third-party materials, including the
+map data above, keep their own licences.
