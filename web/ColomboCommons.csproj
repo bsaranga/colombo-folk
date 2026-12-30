@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>ColomboCommons</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Fluid.Core" Version="2.*" />
+  </ItemGroup>
+
+  <!-- The Web SDK does not publish .liquid files by itself. -->
+  <ItemGroup>
+    <Content Include="Views\**\*.liquid" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

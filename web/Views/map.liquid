@@ -1,0 +1,47 @@
+{% comment %} Links below all swap the panel and push their URL. Without JavaScript they are ordinary links. {% endcomment %}
+<div id="app" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
+  <main id="stage" aria-label="Map of Colombo seen at an angle" data-bounds="{{ model.Bounds }}" data-origin-e="{{ model.OriginE }}" data-origin-n="{{ model.OriginN }}">
+    <div id="geography-layer" hx-get="/map/geography.svg" hx-trigger="load" hx-target="this" hx-push-url="false">
+      <noscript><img loading="lazy" src="/map/geography.svg" alt="Map of Colombo"></noscript>
+    </div>
+    <svg id="game" viewBox="{{ model.Bounds }}">
+      <g id="world">
+        <g id="landmarks">
+          {% for m in model.Markers %}
+          <a class="landmark" href="{{ m.Href }}" hx-get="{{ m.Href }}" style="{{ m.Style }}" aria-label="{{ m.Name }}"{% if m.Selected %} aria-current="page"{% endif %}><ellipse class="ring" rx="{{ m.RingX }}" ry="{{ m.RingY }}"/>{{ m.Sprite | raw }}</a>
+          {% endfor %}
+        </g>
+        <g id="properties">
+          {% for b in model.Buildings %}
+          <a class="building" href="{{ b.Href }}" hx-get="{{ b.Href }}" data-span="{{ b.Span }}" style="{{ b.Style }}" aria-label="{{ b.Name }}"{% if b.Selected %} aria-current="page"{% endif %}><polygon class="ring" points="{{ b.Plot }}"/><image href="{{ b.Image }}" x="{{ b.ImageX }}" y="{{ b.ImageY }}" width="{{ b.Width }}" height="{{ b.Height }}"/></a>
+          {% endfor %}
+        </g>
+        <g id="decorations"></g>
+        <g id="labels" aria-hidden="true">
+          {% for m in model.Markers %}<text class="landmark-name" style="{{ m.Style }}">{{ m.Name }}</text>
+          {% endfor %}{% for s in model.Suburbs %}<text class="suburb" style="--x:{{ s.X }}px;--y:{{ s.Y }}px">{{ s.Name }}</text>
+          {% endfor %}
+        </g>
+        <g id="interactions"></g>
+      </g>
+    </svg>
+  </main>
+
+  <header>
+    <h1>Colombo</h1>
+    <a href="/places" hx-get="/places">Places</a>
+    <span id="readout"></span>
+  </header>
+
+  <aside id="panel" aria-live="polite" hx-history-elt>
+    {% assign panel = model.Panel %}{% include model.PanelTemplate %}
+  </aside>
+
+  <nav id="camera" aria-label="Map controls" hidden>
+    <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="0.625" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="reset" aria-label="Reset view">⤢</button>
+  </nav>
+
+  <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
+</div>

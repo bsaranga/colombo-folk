@@ -1,0 +1,13 @@
+<section>
+  {% include 'partials/close' %}
+  <h2>Places</h2>
+  <ul>
+    {% for link in panel.Places %}<li><a href="{{ link.Href }}" hx-get="{{ link.Href }}">{{ link.Text }}</a> <span class="quiet">{{ link.Note }}</span></li>
+    {% endfor %}
+  </ul>
+  <h3>Buildings</h3>
+  <ul>
+    {% for link in panel.Buildings %}<li><a href="{{ link.Href }}" hx-get="{{ link.Href }}">{{ link.Text }}</a> <span class="quiet">{{ link.Note }}</span></li>
+    {% endfor %}
+  </ul>
+</section>

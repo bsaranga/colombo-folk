@@ -1,0 +1,128 @@
+{
+  "lotus-tower": {
+    "scale": 5.6557,
+    "anchor": [
+      328.0,
+      1797.1
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Lotus Tower in Colombo, a very tall slender tower: a round glass and white base, a smooth pale green stem, a closed lotus bud of purple and pink petals with green sepals beneath, and a thin white antenna mast on top. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "town-hall": {
+    "scale": 9.4871,
+    "anchor": [
+      790.2,
+      452.2
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Colombo Town Hall, a large white neoclassical building with a tall white dome on a ring of columns, a grand entrance of six white columns, long wings lined with white columns and dark windows, creamy white painted walls, grey flat roofs. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "national-museum": {
+    "scale": 8.1143,
+    "anchor": [
+      667.2,
+      571.4
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. National Museum of Colombo, a grand white Italianate building from 1877 with two floors of round arched openings, an arched entrance porch, a small central pediment, white balustrades, creamy white plaster walls and terracotta tiled roofs. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "nelum-pokuna-theatre": {
+    "scale": 9.1693,
+    "anchor": [
+      603.5,
+      716.1
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Nelum Pokuna Theatre in Colombo, a modern round theatre shaped like an open lotus flower with eight petal lobes: terracotta red louvred lower walls, a flaring crown of pale blue glass panels with white steel ribs around the rim, and a grey flat roof inside. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "one-galle-face": {
+    "scale": 3.1979,
+    "anchor": [
+      683.5,
+      685.4
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. One Galle Face in Colombo, a modern development of four tall towers with neat grids of blue grey glass windows and pale concrete frames, rising from a long low cream stone shopping mall with glass bands and a roof garden. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "old-parliament": {
+    "scale": 15.7331,
+    "anchor": [
+      602.6,
+      660.3
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Old Parliament Building in Colombo, a grand neoclassical building of golden tan stone with rows of tall round Ionic columns, a triangular pediment over six entrance columns, brown timber doors, wide pale stone steps, stone balustrades and weathered terracotta tiled roofs with one grey metal strip. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "secretariat": {
+    "scale": 6.3946,
+    "anchor": [
+      645.2,
+      579.3
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. a long government office building in Colombo from the 1920s, golden tan stone walls with rows of dark timber windows, a short row of round columns on the end block, stone balustrades and long weathered terracotta tiled roofs. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "colombo-lighthouse": {
+    "scale": 28.3658,
+    "anchor": [
+      606.3,
+      814.9
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Colombo Lighthouse, a round tower painted in large black and white checks, a tan stone gallery near the top, a glowing glass lantern under a white cap, standing on a stepped square tan stone base with a stone lion on each corner. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "fort-railway-station": {
+    "scale": 12.4596,
+    "anchor": [
+      663.3,
+      506.5
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Colombo Fort Railway Station, a long white colonial railway station with a grey corrugated metal gable roof and raised ridge vent, a row of arched openings, and a long platform canopy of grey metal sheets on slim dark red iron columns. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "red-mosque": {
+    "scale": 15.8371,
+    "anchor": [
+      611.4,
+      593.5
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Red Mosque in Colombo, Jami Ul-Alfar, a famous mosque covered in bold red and white candy stripes of brick, with striped round minarets topped by striped red and white onion domes, rows of pointed arched windows and a flat terracotta roof terrace. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "st-anthonys-shrine": {
+    "scale": 20.9943,
+    "anchor": [
+      686.7,
+      546.7
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. St Anthony's Shrine in Colombo, a white church with two square bell towers with arched belfries, a central gable with a cross and a blue arched niche, three arched doorways, creamy white plaster walls and a long terracotta tiled roof. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "seema-malaka": {
+    "scale": 20.6374,
+    "anchor": [
+      994.0,
+      425.0
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. Seema Malaka temple in Colombo, Buddhist pavilions on flat stone platforms: dark carved timber walls, steep pyramid roofs of glazed blue tiles with white trim and golden finials, a row of small golden Buddha statues, and a green bodhi tree on a white terrace. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "bmich": {
+    "scale": 8.7119,
+    "anchor": [
+      631.4,
+      632.6
+    ],
+    "background": "#00b140",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. BMICH conference hall in Colombo, a large octagonal modernist hall from 1973: a wide flat white concrete roof slab carried by a ring of tall slim white columns, blue glass walls behind them, on a pale stone terrace. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright green background."
+  },
+  "premadasa-stadium": {
+    "scale": 3.8677,
+    "anchor": [
+      624.0,
+      650.1
+    ],
+    "background": "#e020d0",
+    "prompt": "Turn this drawing into a finished hand-painted illustration, keeping every line, shape, angle and position exactly where it is. R. Premadasa cricket stadium in Colombo, a large round stadium with a bright green grass field and a tan cricket pitch in the middle, stands with blocks of blue and yellow seats, a white curved canopy roof all around, grey concrete outer walls and four tall floodlight towers. Fine dark ink outlines, soft watercolour texture, light weathering, warm light from the left, isolated on a flat solid bright magenta background."
+  }
+}

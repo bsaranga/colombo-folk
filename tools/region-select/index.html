@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colombo Playable Region Selector</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Playable region selector</h1>
+    <p class="hint">
+      Click the map to add points. Drag a point to move it.
+      Right-click a point (or tap Delete) to remove it. Click a mid-edge marker to insert a point.
+    </p>
+    <div class="actions">
+      <button id="btn-undo" type="button" title="Remove last point">Undo point</button>
+      <button id="btn-clear" type="button" title="Clear the whole polygon">Clear</button>
+      <button id="btn-import" type="button" title="Load a GeoJSON file">Import GeoJSON</button>
+      <button id="btn-export" type="button" class="primary" title="Download the polygon as GeoJSON">
+        Export GeoJSON
+      </button>
+      <input id="file-import" type="file" accept=".geojson,.json,application/geo+json,application/json" hidden>
+    </div>
+    <div class="status" id="status">Draw a closed region around the playable area of Colombo.</div>
+    <div class="coords" id="coords"></div>
+  </header>
+
+  <div id="map" role="application" aria-label="Colombo map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>

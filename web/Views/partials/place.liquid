@@ -1,0 +1,11 @@
+<article data-place="{{ panel.Href }}">
+  {% include 'partials/close' %}
+  <h2>{{ panel.Name }}</h2>
+  <p>{{ panel.About }}</p>
+  <p class="quiet">{{ panel.Position }}</p>
+  <h3>Nearby</h3>
+  <ul>
+    {% for link in panel.Nearby %}<li><a href="{{ link.Href }}" hx-get="{{ link.Href }}">{{ link.Text }}</a> <span class="quiet">{{ link.Note }}</span></li>
+    {% endfor %}
+  </ul>
+</article>

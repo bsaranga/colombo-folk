@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="web/ColomboCommons.csproj" />
+  <Project Path="tests/ColomboCommons.Tests.csproj" />
+</Solution>

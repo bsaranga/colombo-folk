@@ -1,0 +1,146 @@
+{
+  "dutch-hospital": {
+    "frontage": 37.4,
+    "depth": 63.34,
+    "turn": -9.7,
+    "width": 89.867,
+    "height": 61.397,
+    "frontX": 26.56,
+    "frontY": 61.402
+  },
+  "independence-memorial-hall": {
+    "frontage": 63.5,
+    "depth": 32.04,
+    "turn": 35.9,
+    "width": 83.117,
+    "height": 40.574,
+    "frontX": 76.852,
+    "frontY": 40.293
+  },
+  "old-parliament": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 72.713,
+    "height": 63.878,
+    "frontX": 35.378,
+    "frontY": 39.172
+  },
+  "red-mosque": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 76.403,
+    "height": 60.365,
+    "frontX": 35.322,
+    "frontY": 35.139
+  },
+  "lotus-tower": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 100.606,
+    "height": 344.962,
+    "frontX": 50.038,
+    "frontY": 308.91
+  },
+  "town-hall": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 152.207,
+    "height": 81.374,
+    "frontX": 76.019,
+    "frontY": 43.238
+  },
+  "national-museum": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 146.162,
+    "height": 121.021,
+    "frontX": 76.186,
+    "frontY": 65.613
+  },
+  "nelum-pokuna-theatre": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 122.692,
+    "height": 113.531,
+    "frontX": 61.019,
+    "frontY": 73.408
+  },
+  "one-galle-face": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 373.057,
+    "height": 300.51,
+    "frontX": 197.161,
+    "frontY": 200.882
+  },
+  "secretariat": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 187.815,
+    "height": 150.752,
+    "frontX": 93.548,
+    "frontY": 84.337
+  },
+  "colombo-lighthouse": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 35.254,
+    "height": 41.388,
+    "frontX": 20.07,
+    "frontY": 27.071
+  },
+  "fort-railway-station": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 102.812,
+    "height": 72.153,
+    "frontX": 48.822,
+    "frontY": 37.12
+  },
+  "st-anthonys-shrine": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 61.588,
+    "height": 42.392,
+    "frontX": 29.899,
+    "frontY": 24.183
+  },
+  "seema-malaka": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 79.661,
+    "height": 32.465,
+    "frontX": 46.081,
+    "frontY": 17.686
+  },
+  "bmich": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 133.725,
+    "height": 115.015,
+    "frontX": 66.966,
+    "frontY": 68.366
+  },
+  "premadasa-stadium": {
+    "frontage": 0,
+    "depth": 0,
+    "turn": 0,
+    "width": 299.403,
+    "height": 262.43,
+    "frontX": 148.926,
+    "frontY": 158.259
+  }
+}

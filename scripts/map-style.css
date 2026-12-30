@@ -1,0 +1,64 @@
+/* Embedded in geography.svg by generate-map.py.
+
+   Ground units are metres. --mpp is how many metres one screen pixel covers;
+   web/wwwroot/js/map.js keeps it current. A road is as wide as it really is (--w), but
+   never thinner than --px pixels, so the network stays readable zoomed out. */
+:root { --mpp: 12; }
+path { stroke-linejoin: round; }
+
+.earth { fill: #8d7656; stroke: #8d7656; stroke-width: 2; }
+.deep { fill: #1f6277; stroke: #1f6277; stroke-width: 2; }
+
+.sea { fill: #3f9db0; }
+.shallow { fill: #55afbd; }
+.shore { fill: #79c5c9; }
+.land { fill: #e9dec3; }
+.bare { fill: #f1e7cb; }
+.paved { fill: #dbd2be; }
+.park { fill: #a9c97f; }
+.wood { fill: #84b06a; }
+.wetland { fill: #8fb794; }
+.sand { fill: #f7e6b0; }
+.pitch { fill: #93bd6b; }
+.stone { fill: #c9bfa9; }
+.inland { fill: #4fa9ba; stroke: #d3c7a6; stroke-width: 3; paint-order: stroke; }
+.bank, .stream { fill: none; stroke-linecap: round; stroke-width: max(var(--w) * 1px, var(--mpp) * var(--px) * 1px); }
+.bank { stroke: #d3c7a6; --px: 0; }
+.stream { stroke: #4fa9ba; --px: .8; }
+
+#boundary path { fill: none; stroke: #fffaf0; stroke-opacity: .75; stroke-width: calc(var(--mpp) * 1.5px); }
+
+#roads path { fill: none; }
+#roads .plaza { fill: #d9cfba; }
+.curb, .road { stroke-linecap: round; stroke-width: max(var(--w) * 1px, var(--mpp) * var(--px) * 1px); }
+.curb { stroke: #f8f2e2; --px: 0; }
+.bridge .curb { stroke: #b9ad94; }
+.trunk { --px: 1.9; } .primary { --px: 1.5; } .secondary { --px: 1.2; }
+.tertiary { --px: .9; } .local { --px: .45; } .service { --px: .4; } .foot { --px: .4; }
+.curb.trunk, .curb.primary, .curb.secondary, .curb.tertiary, .curb.local, .curb.service { --px: 0; }
+.road.trunk { stroke: #55595f; }
+.road.primary { stroke: #64676c; }
+.road.secondary { stroke: #75777a; }
+.road.tertiary { stroke: #858686; }
+.road.local { stroke: #989690; }
+.road.service { stroke: #b0aba0; }
+.road.foot { stroke: #cdb98f; }
+.road.construction { stroke: #d2bd90; --px: .8; }
+.mark { stroke: #f4ecd2; stroke-width: .3; stroke-dasharray: 3 4; }
+
+.rail path { fill: none; }
+.rail .bed { stroke: #8b7461; stroke-width: max(2.6px, var(--mpp) * .7px); }
+.rail .ties { stroke: #e4d8c0; stroke-width: 1.5; stroke-dasharray: .8 1.2; }
+
+#trees path { fill: none; stroke-linecap: round; }
+.shade { stroke: #4c6a3a; stroke-opacity: .25; stroke-width: 7; }
+.crown { stroke: #5f9150; stroke-width: 7.5; }
+.crown-top { stroke: #7fb065; stroke-width: 4.5; }
+
+/* Detail appears as you zoom in. web/wwwroot/js/map.js sets data-detail, 0 to 3,
+   on the element around the map. */
+#geography :is(.service, .foot, .mark, .curb, .yard, .trees) { display: none; }
+:is([data-detail="1"], [data-detail="2"], [data-detail="3"]) #geography :is(.service, .curb) { display: inline; }
+:is([data-detail="2"], [data-detail="3"]) #geography :is(.foot, .yard, .trees) { display: inline; }
+[data-detail="3"] #geography .mark { display: inline; }
+[data-detail] #geography :is(.curb.foot, .curb.construction) { display: none; }

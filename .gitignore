@@ -1,0 +1,10 @@
+bin/
+obj/
+__pycache__/
+
+# 138 MB, downloaded by scripts/download-osm.sh
+data/osm/*.osm.pbf
+
+.DS_Store
+.scratchpad/
+.claude/settings.local.json

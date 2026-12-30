@@ -1,0 +1,36 @@
+/* The two map layers and what stands on the ground. World units are metres, and
+   --mpp (metres per screen pixel) is kept current on #stage by map.js. */
+#stage {
+  --mpp: 12;
+  position: fixed; inset: 0; cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#stage.dragging, #stage.dragging a { cursor: grabbing; }
+#geography-layer, #geography-layer > svg, #geography-layer img, #game { position: absolute; inset: 0; width: 100%; height: 100%; }
+#game { pointer-events: none; }
+
+/* Landmarks stand at true scale up close and grow as the map zooms out. */
+.landmark {
+  transform: translate(var(--x), var(--y)) scale(max(1, var(--grow) * var(--mpp)));
+  pointer-events: auto; cursor: pointer; outline: none;
+}
+/* Buildings are always at true scale. */
+.building { transform: translate(var(--x), var(--y)); pointer-events: auto; cursor: pointer; outline: none; }
+.floors { fill: none; stroke: #fff; stroke-opacity: .35; stroke-width: 1.2; }
+.ring {
+  display: none; fill: none; stroke: var(--accent); stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke; pointer-events: none;
+}
+:is([aria-current], :focus-visible) > .ring { display: inline; }
+:focus-visible:not([aria-current]) > .ring { stroke-dasharray: 5 4; }
+
+/* Labels keep a constant size on screen. */
+#labels text {
+  transform: translate(var(--x), var(--y)) scale(var(--mpp));
+  text-anchor: middle;
+  font: 600 11px system-ui, sans-serif; fill: #2f3a3d;
+  stroke: #fbf5e6; stroke-width: 3px; stroke-linejoin: round; paint-order: stroke;
+}
+#labels .landmark-name { transform: translate(var(--x), calc(var(--y) + max(1, var(--grow) * var(--mpp)) * var(--drop) * 1px + var(--mpp) * 12px)) scale(var(--mpp)); }
+#labels .suburb { font-weight: 500; font-size: 10px; letter-spacing: .06em; fill: #6b6350; stroke-opacity: .7; }
+#labels .hidden { display: none; }
