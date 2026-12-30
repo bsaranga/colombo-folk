@@ -4,9 +4,7 @@
    p.toWorld(lat, lon)  -> { x, y }       where to draw something
    p.toWgs84(x, y)      -> { lat, lon }   what a map position means
 */
-"use strict";
-
-function createProjection(originE, originN) {
+export function createProjection(originE, originN) {
   const RAD = Math.PI / 180;
   const CAMERA = 45;                             // degrees above the horizon
   const ACROSS = Math.sqrt(0.75);

@@ -14,12 +14,14 @@ public sealed class ViewRenderer
     private readonly TemplateOptions _options;
     private readonly PhysicalFileProvider _views;
     private readonly IOptionsMonitor<ColourOptions> _colours;
+    private readonly Assets _assets;
     private readonly bool _cache;
     private readonly ConcurrentDictionary<string, IFluidTemplate> _templates = new();
 
     public ViewRenderer(IWebHostEnvironment env, IOptionsMonitor<ColourOptions> colours, Assets assets)
     {
         _colours = colours;
+        _assets = assets;
         _views = new PhysicalFileProvider(Path.Combine(env.ContentRootPath, "Views"));
         _cache = !env.IsDevelopment();   // in development, edits show on refresh
         _options = new TemplateOptions
@@ -36,7 +38,7 @@ public sealed class ViewRenderer
         var body = await RenderOneAsync(view, new() { ["model"] = model, ["title"] = title });
         return layout is null
             ? body
-            : await RenderOneAsync(layout, new() { ["content"] = body, ["title"] = title, ["colours"] = _colours.CurrentValue.ToCss() });
+            : await RenderOneAsync(layout, new() { ["content"] = body, ["title"] = title, ["colours"] = _colours.CurrentValue.ToCss(), ["modules"] = _assets.Modules() });
     }
 
     private async Task<string> RenderOneAsync(string view, Dictionary<string, object?> values)

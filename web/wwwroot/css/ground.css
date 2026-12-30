@@ -1,6 +1,6 @@
 /* The ground, in every tile of the map and in the minimap.
 
-   Ground units are metres. --mpp is how many metres one screen pixel covers; map.js
+   Ground units are metres. --mpp is how many metres one screen pixel covers; <city-map>
    keeps it current. A road is as wide as it really is (--w), but never thinner than
    --px pixels, so the network stays readable zoomed out.
 
@@ -57,6 +57,6 @@
 .crown { stroke: var(--map-tree); stroke-width: 7.5; }
 .crown-top { stroke: var(--map-tree-top); stroke-width: 4.5; }
 
-/* Lane markings only make sense up close. map.js sets data-close below 0.9 metres per pixel. */
+/* Lane markings only make sense up close. <city-map> sets data-near below 0.9 metres per pixel. */
 .mark { display: none; }
-[data-close] .mark { display: inline; }
+[data-near] .mark { display: inline; }

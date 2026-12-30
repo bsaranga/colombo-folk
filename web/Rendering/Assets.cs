@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.FileProviders;
 
 namespace ColomboFolk.Rendering;
@@ -25,12 +26,25 @@ public sealed class Assets(IWebHostEnvironment env)
         return hash;
     }
 
+    /// <summary>Our JavaScript modules. They import each other by plain address; the import
+    /// map leads the browser to the current version of each.</summary>
+    public Modules Modules()
+    {
+        var urls = Scripts("/js").Where(path => !path.Contains("htmx")).Order(StringComparer.Ordinal).ToDictionary(path => path, Url);
+        return new(JsonSerializer.Serialize(new { imports = urls }), [.. urls.Values]);
+    }
+
+    private IEnumerable<string> Scripts(string folder) => env.WebRootFileProvider.GetDirectoryContents(folder).SelectMany(file =>
+        file.IsDirectory ? Scripts($"{folder}/{file.Name}") : file.Name.EndsWith(".js") ? [$"{folder}/{file.Name}"] : Array.Empty<string>());
+
     private static string Hash(IFileInfo file)
     {
         using var content = file.CreateReadStream();
         return Convert.ToHexStringLower(SHA256.HashData(content))[..10];
     }
 }
+
+public sealed record Modules(string ImportMap, IReadOnlyList<string> Urls);
 
 public static class AssetCaching
 {

@@ -4,7 +4,7 @@ using ColomboFolk.Rendering;
 namespace ColomboFolk.World;
 
 /// <summary>A painted picture on the map. Sources lists its copies, smallest first, as
-/// "width address, width address": map.js loads the one the zoom calls for, once the
+/// "width address, width address": the map-world component loads the one the zoom calls for, once the
 /// picture is on screen.</summary>
 public sealed record PictureView(double X, double Y, double Width, double Height, string Sources)
 {

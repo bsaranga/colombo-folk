@@ -1,10 +1,12 @@
 {% comment %} Links below all swap the panel and push their URL. Without JavaScript they are ordinary links. {% endcomment %}
-<div id="app" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
-  <main id="stage" aria-label="Map of Colombo seen at an angle" data-bounds="{{ model.Bounds }}" data-start="{{ model.Start }}" data-origin-e="{{ model.OriginE }}" data-origin-n="{{ model.OriginN }}">
+<city-map bounds="{{ model.Bounds }}" start="{{ model.Start }}" origin-e="{{ model.OriginE }}" origin-n="{{ model.OriginN }}" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
+  <main id="stage" aria-label="Map of Colombo seen at an angle">
     <noscript><img src="{{ '/map/0/0-0.svg' | asset }}" alt="Map of Colombo"></noscript>
-    <script type="application/json" id="levels">{{ model.Levels | raw }}</script>
-    <svg id="geography" class="ground" aria-hidden="true"><g></g></svg>
-    <svg id="game" viewBox="{{ model.Bounds }}">
+    <map-ground>
+      <script type="application/json">{{ model.Levels | raw }}</script>
+      <svg id="geography" class="ground" aria-hidden="true"><g></g></svg>
+    </map-ground>
+    <map-world><svg id="game" viewBox="{{ model.Bounds }}">
       <g id="world">
         <g id="landmarks">
           {% for m in model.Markers %}
@@ -24,7 +26,7 @@
         </g>
         <g id="interactions"></g>
       </g>
-    </svg>
+    </svg></map-world>
   </main>
 
   <header>
@@ -37,11 +39,11 @@
     {% assign panel = model.Panel %}{% include model.PanelTemplate %}
   </aside>
 
-  <svg id="minimap" viewBox="{{ model.Bounds }}" data-source="{{ '/map/mini.svg' | asset }}" role="img" aria-label="Overview: drag to move the map" hidden>
+  <mini-map src="{{ '/map/mini.svg' | asset }}" hidden><svg viewBox="{{ model.Bounds }}" role="img" aria-label="Overview: drag to move the map">
     <g class="ground"></g>
     {% for m in model.Markers %}<circle cx="{{ m.X }}" cy="{{ m.Y }}" r="130"/>{% endfor %}
     <rect/>
-  </svg>
+  </svg></mini-map>
 
   <nav id="camera" aria-label="Map controls" hidden>
     <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>
@@ -50,4 +52,4 @@
   </nav>
 
   <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
-</div>
+</city-map>

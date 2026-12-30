@@ -13,7 +13,7 @@ foreshortens correctly in every direction. Anything that stands up (trees,
 landmarks, the slab edge) is written in world units.
 
 Each level of detail has its own tiles (LEVELS), which overlap a little. Every path says
-which layer it belongs to (data-z), and map.js puts the same layer of all tiles together:
+which layer it belongs to (data-z), and <map-ground> puts the same layer of all tiles together:
 where two tiles overlap, one colour lies on the same colour and no seam can show.
 
 Minimum widths are in web/wwwroot/css/ground.css, landmark and label styles in map.css.

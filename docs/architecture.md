@@ -25,14 +25,40 @@ web/World/       places and suburbs: data, endpoints, view models
 web/Buildings/   buildings and their pictures
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
-web/wwwroot/js/  map.js (camera, loading tiles and pictures), projection.js, htmx 4.0.2
+web/wwwroot/js/  main.js, components/ (web components), projection.js, htmx 4.0.2
 ```
 
 - **View models decide, templates display.** Links and wording come from C#.
 - **Templates escape by default.** `| raw` is only for our own artwork and layouts,
   never for anything a player typed.
-- **JavaScript is for the camera.** Pan, zoom, loading what is on screen, label
-  overlap and the coordinate readout need an answer within a frame. Everything else goes to the server.
+- **JavaScript is for the camera.** Pan, zoom, loading what is on screen, label overlap
+  and the coordinate readout need an answer within a frame. Everything else goes to the
+  server.
+
+## Client-side behaviour
+
+It lives in web components, one per file in `web/wwwroot/js/components/`:
+
+| Element | Does |
+|---|---|
+| `<city-map>` | the camera: pan, zoom, start view, readout; surrounds everything below |
+| `<map-ground>` | loads the ground tiles on screen and joins them |
+| `<map-world>` | landmarks and buildings: pictures, labels, the selected place |
+| `<mini-map>` | the overview; click or drag to move |
+| `<map-focus href>` | points the map at a place while it is on the page |
+
+- **The server renders the content; a component adds behaviour to it.** No shadow DOM, so
+  htmx, the stylesheets and the server's HTML work inside components as anywhere else.
+- **Parts talk to the map, not to each other.** A part extends `MapPart`, which gives it
+  `this.map` and `this.on(...)`, a listener that ends when the element leaves the page.
+  The map's methods and events are listed at the top of `city-map.js`.
+- **The server steers the map with HTML.** A panel that contains `<map-focus>` moves the
+  map when htmx swaps it in, and lets go when it is swapped out.
+- **Not inside SVG.** Browsers do not allow custom elements there, so `<map-world>` looks
+  after all landmarks at once.
+- **To add one:** create the file, call `customElements.define`, and import it in
+  `main.js`. Import by plain relative path; the import map made by `Assets.cs` adds the
+  version. There is no build step.
 
 ## Adding a feature
 

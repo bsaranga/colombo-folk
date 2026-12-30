@@ -1,0 +1,213 @@
+/* <city-map>: the camera. Pan, zoom, the start view and the coordinate readout. It knows
+   nothing about places, ownership or rules; clicking a landmark is an ordinary link that
+   htmx follows.
+
+   screen = world * k + (x, y), where world units are metres and k is pixels per metre.
+
+   Attributes: bounds "x y width height" and start "x y width", in map units; origin-e and
+   origin-n, the UTM position of the map origin.
+
+   For the parts inside it (map-part.js):
+     camera, bounds, view(margin)        where the map is looking
+     lookAt(x, y, k), refresh()          move it, or draw again
+     select(href)                        point out a place; null for none
+     tell(text)                          show a short message
+   Events: "map:camera" on every drawn frame, detail.zoomed if the scale changed.
+           "map:select", detail.href. */
+import { createProjection } from "../projection.js";
+
+const MAX_K = 14;         // 14 px per metre: a single building
+const CLOSE_UP = 0.9;     // metres per pixel below which lane markings show
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+export class CityMap extends HTMLElement {
+  camera = { x: 0, y: 0, k: 1 };
+  #stage; #readout; #projection; #start; #listening;
+  #frame = 0;
+  #drawnK = 0;
+  #width = 0;
+  #pointers = new Map();
+  #travelled = 0;
+
+  connectedCallback() {
+    const numbers = (name) => this.getAttribute(name).split(" ").map(Number);
+    const [x, y, w, h] = numbers("bounds");
+    this.bounds = { x, y, w, h };
+    const [startX, startY, startWidth] = numbers("start");
+    this.#start = { x: startX, y: startY, width: startWidth };
+    this.#projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"));
+    this.#stage = this.querySelector("#stage");
+    this.#readout = this.querySelector("#readout");
+    this.#width = this.#stage.clientWidth;
+    this.#listening = new AbortController();
+    this.#listen();
+    const controls = this.querySelector("#camera");
+    controls.hidden = false;
+    this.goHome();
+  }
+
+  disconnectedCallback() {
+    this.#listening.abort();
+    cancelAnimationFrame(this.#frame);
+    this.#frame = this.#drawnK = 0;
+  }
+
+  // --- for the parts ----------------------------------------------------------------
+  /** False until the first frame has been drawn. */
+  get shown() { return this.#drawnK > 0; }
+
+  /** Pixels per metre that show the same ground across every screen. */
+  get homeK() { return this.#stage.clientWidth / this.#start.width; }
+
+  get width() { return this.#stage.clientWidth; }
+  get height() { return this.#stage.clientHeight; }
+
+  /** What is on screen in map units, plus a margin as a share of the screen. */
+  view(margin = 0) {
+    const { x, y, k } = this.camera, mx = this.width * margin, my = this.height * margin;
+    return {
+      left: (-mx - x) / k, right: (this.width + mx - x) / k,
+      top: (-my - y) / k, bottom: (this.height + my - y) / k,
+    };
+  }
+
+  lookAt(x, y, k = this.camera.k) {
+    this.camera.k = k;
+    this.camera.x = this.width / 2 - x * k;
+    this.camera.y = this.height / 2 - y * k;
+    this.refresh();
+  }
+
+  goHome() { this.lookAt(this.#start.x, this.#start.y, this.homeK); }
+
+  refresh() { this.#frame ||= requestAnimationFrame(() => this.#draw()); }
+
+  select(href) { this.dispatchEvent(new CustomEvent("map:select", { detail: { href } })); }
+
+  tell(text) { this.#readout.textContent = text; }
+  get told() { return this.#readout.textContent; }
+
+  // --- camera -----------------------------------------------------------------------
+  get #minK() { return Math.min(this.width / this.bounds.w, this.height / this.bounds.h) * 0.75; }
+
+  #draw() {
+    this.#frame = 0;
+    const { camera, bounds } = this;
+    // Keep the middle of the screen over the map so it cannot be lost.
+    const cx = this.width / 2, cy = this.height / 2;
+    camera.x = clamp(camera.x, cx - (bounds.x + bounds.w) * camera.k, cx - bounds.x * camera.k);
+    camera.y = clamp(camera.y, cy - (bounds.y + bounds.h) * camera.k, cy - bounds.y * camera.k);
+    const zoomed = camera.k !== this.#drawnK;
+    if (zoomed) {
+      this.#drawnK = camera.k;
+      this.#stage.style.setProperty("--mpp", 1 / camera.k);
+      this.#stage.toggleAttribute("data-near", 1 / camera.k < CLOSE_UP);
+    }
+    this.dispatchEvent(new CustomEvent("map:camera", { detail: { zoomed } }));
+  }
+
+  /** Zooms while the point (sx, sy) of the screen stays where it is. */
+  #zoomAt(factor, sx = this.width / 2, sy = this.height / 2) {
+    const { camera } = this;
+    const k = clamp(camera.k * factor, this.#minK, MAX_K);
+    camera.x = sx - ((sx - camera.x) * k) / camera.k;
+    camera.y = sy - ((sy - camera.y) * k) / camera.k;
+    camera.k = k;
+    this.refresh();
+  }
+
+  // --- input ------------------------------------------------------------------------
+  #listen() {
+    const { signal } = this.#listening;
+    const stage = this.#stage;
+    stage.addEventListener("pointerdown", (e) => this.#press(e), { signal });
+    stage.addEventListener("click", (e) => this.#click(e), { signal, capture: true });
+    stage.addEventListener("dragstart", (e) => e.preventDefault(), { signal });
+    stage.addEventListener("wheel", (e) => this.#wheel(e), { signal, passive: false });
+    window.addEventListener("pointermove", (e) => this.#move(e), { signal });
+    window.addEventListener("pointerup", (e) => this.#release(e), { signal });
+    window.addEventListener("pointercancel", (e) => this.#release(e), { signal });
+    window.addEventListener("keydown", (e) => this.#key(e), { signal });
+    window.addEventListener("resize", () => this.#resize(), { signal });
+    this.querySelector("#camera").addEventListener("click", (e) => {
+      const zoom = e.target.closest("[data-zoom]")?.dataset.zoom;
+      if (zoom === "reset") this.goHome();
+      else if (zoom) this.#zoomAt(+zoom);
+    }, { signal });
+    document.addEventListener("htmx:response:error", () => this.tell("That did not work. Please try again."), { signal });
+    document.addEventListener("htmx:error", () => this.tell("No connection."), { signal });
+  }
+
+  #gesture() {
+    const [a, b] = [...this.#pointers.values()];
+    return b
+      ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, spread: Math.hypot(a.x - b.x, a.y - b.y) }
+      : { x: a.x, y: a.y, spread: 0 };
+  }
+
+  #press(e) {
+    if (e.button) return;
+    if (!this.#pointers.size) this.#travelled = 0;
+    this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+
+  #move(e) {
+    const { camera } = this;
+    if (!this.#pointers.has(e.pointerId)) {
+      if (this.#stage.contains(e.target)) {
+        const p = this.#projection.toWgs84((e.clientX - camera.x) / camera.k, (e.clientY - camera.y) / camera.k);
+        this.tell(`${p.lat.toFixed(5)}° N, ${p.lon.toFixed(5)}° E`);
+      }
+      return;
+    }
+    const before = this.#gesture();
+    this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const after = this.#gesture();
+    camera.x += after.x - before.x;
+    camera.y += after.y - before.y;
+    this.#travelled += Math.hypot(after.x - before.x, after.y - before.y);
+    if (before.spread && after.spread) {
+      this.#travelled += Math.abs(after.spread - before.spread);
+      this.#zoomAt(after.spread / before.spread, after.x, after.y);
+    }
+    this.#stage.classList.toggle("dragging", this.#travelled > 5);
+    this.refresh();
+  }
+
+  #release(e) {
+    this.#pointers.delete(e.pointerId);
+    if (!this.#pointers.size) this.#stage.classList.remove("dragging");
+  }
+
+  // Captured, so the end of a drag never reaches the link under the pointer.
+  #click(e) {
+    const byPointer = e.detail > 0;   // Enter on a link also clicks, with detail 0
+    if (byPointer && this.#travelled > 5) { e.preventDefault(); e.stopPropagation(); }
+    else if (!e.target.closest("a")) this.#closePanel();
+  }
+
+  #wheel(e) {
+    e.preventDefault();
+    const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+    this.#zoomAt(Math.exp(-clamp(pixels, -120, 120) * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+  }
+
+  #key(e) {
+    if (e.key === "+" || e.key === "=") this.#zoomAt(1.4);
+    else if (e.key === "-") this.#zoomAt(1 / 1.4);
+    else if (e.key === "Escape") this.#closePanel();
+  }
+
+  /** Turning or resizing the screen keeps the same ground across it. */
+  #resize() {
+    const { camera } = this;
+    const x = (this.#width / 2 - camera.x) / camera.k, y = (this.height / 2 - camera.y) / camera.k;
+    const k = clamp((camera.k * this.width) / this.#width, this.#minK, MAX_K);
+    this.#width = this.width;
+    this.lookAt(x, y, k);
+  }
+
+  #closePanel() { this.querySelector("[data-close]")?.click(); }
+}
+
+customElements.define("city-map", CityMap);

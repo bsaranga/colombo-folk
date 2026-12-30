@@ -37,11 +37,12 @@ The maths is in `scripts/geo_transform.py` (Python) and `web/wwwroot/js/projecti
 is `web/World/Projection.cs`, which places buildings; a test checks it agrees.
 Changing the angle also means redrawing every building picture.
 
-The camera is separate: `map.js` moves and scales `#geography` and `#world` together.
+The camera is separate: `<city-map>` announces where it looks, and `<map-ground>` and
+`<map-world>` move and scale `#geography` and `#world` to match.
 
 ## Loading
 
-`map.js` asks only for what is on screen, plus a margin, as the player moves and zooms:
+The map asks only for what is on screen, plus a margin, as the player moves and zooms:
 
 - **Tiles** come in three levels of detail (`LEVELS` in `scripts/generate-map.py`): the
   whole region in one file, then squares of 4000 and 1000 map units with more in them.

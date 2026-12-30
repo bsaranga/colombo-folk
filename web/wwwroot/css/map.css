@@ -1,22 +1,24 @@
 /* The two map layers and what stands on the ground. World units are metres, and
-   --mpp (metres per screen pixel) is kept current on #stage by map.js. */
+   --mpp (metres per screen pixel) is kept current on #stage by <city-map>. */
 #stage {
   --mpp: 12;
   position: fixed; inset: 0; cursor: grab; touch-action: none;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 #stage.dragging, #stage.dragging a { cursor: grabbing; }
+city-map, map-ground, map-world { display: contents; }
 #geography, #game, #stage noscript img { position: absolute; inset: 0; width: 100%; height: 100%; }
 #geography { pointer-events: none; }
 #game { pointer-events: none; }
 
 /* The whole region, with a frame around what is on screen. */
-#minimap {
+mini-map {
   position: fixed; top: 12px; right: 12px; width: clamp(110px, 17vw, 210px); padding: 6px;
   background: var(--panel-bg); border-radius: 10px; cursor: pointer; touch-action: none;
 }
-#minimap circle { fill: var(--map-label); stroke: var(--map-label-halo); stroke-width: 50; }
-#minimap rect { fill: var(--map-accent); stroke: var(--map-label); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+mini-map svg { display: block; width: 100%; }
+mini-map circle { fill: var(--map-label); stroke: var(--map-label-halo); stroke-width: 50; }
+mini-map rect { fill: var(--map-accent); stroke: var(--map-label); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
 /* Landmarks stand at true scale up close and grow as the map zooms out. */
 .landmark {

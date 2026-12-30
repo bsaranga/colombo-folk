@@ -40,7 +40,7 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
         var html = await GetPanel("/places/lotus-tower");
 
         Assert.Contains("<title>Lotus Tower</title>", html);
-        Assert.Contains("data-place=\"/places/lotus-tower\"", html);
+        Assert.Contains("<map-focus href=\"/places/lotus-tower\">", html);
         Assert.DoesNotContain("id=\"stage\"", html);
     }
 
@@ -100,7 +100,7 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     public async Task The_first_view_is_500_metres_wide()
     {
         var html = await _client.GetStringAsync("/");
-        var start = Regex.Match(html, "data-start=\"[^ ]+ [^ ]+ ([^\"]+)\"").Groups[1].Value;
+        var start = Regex.Match(html, " start=\"[^ ]+ [^ ]+ ([^\"]+)\"").Groups[1].Value;
         // 500 m south-east on the ground, in map units
         var (x, _) = new Ground(500 / Math.Sqrt(2), -500 / Math.Sqrt(2)).ToWorld();
         Assert.Equal(x, double.Parse(start, System.Globalization.CultureInfo.InvariantCulture), 0.1);
@@ -110,6 +110,7 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     public async Task Every_file_on_the_page_exists_and_is_cached_for_good()
     {
         var html = await _client.GetStringAsync("/");
+        html = Regex.Replace(html, "\"/js/[^\"]+\":", "");   // names in the import map, not addresses
         var files = Regex.Matches(html, "/(?:map|sprites|css|js)/[^\", ]+").Select(m => m.Value).Distinct().ToList();
 
         Assert.True(files.Count > 150);
@@ -118,6 +119,20 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
             var response = await _client.GetAsync(url);
             Assert.True(response.IsSuccessStatusCode, url);
             Assert.Equal("public, max-age=31536000, immutable", response.Headers.CacheControl?.ToString().Replace("max-age=31536000, public", "public, max-age=31536000"));
+        }
+    }
+
+    [Fact]
+    public async Task Every_component_on_the_page_is_defined_and_versioned()
+    {
+        var html = await _client.GetStringAsync("/places/lotus-tower");
+        var used = Regex.Matches(html, "<([a-z]+-[a-z]+)[ >]").Select(m => m.Groups[1].Value).Distinct().ToList();
+        Assert.Equal(5, used.Count);
+        foreach (var name in used)
+        {
+            var url = Regex.Match(html, $"\"/js/components/{name}.js\":\"([^\"]+)\"").Groups[1].Value;
+            Assert.Contains("?v=", url);
+            Assert.Contains($"customElements.define(\"{name}\"", await _client.GetStringAsync(url));
         }
     }
 

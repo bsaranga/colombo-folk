@@ -53,7 +53,7 @@ public sealed record Marker(string Name, string Href, bool Selected, string Styl
         [.. p.Pictures.Select(i => PictureView.From(i.Sprite, catalog.Sprites[i.Sprite], i.X, i.Y, assets))], p.Block, p.X, p.Y);
 }
 
-/// <summary>What map.js needs to load tiles: the address of each by "column-row".</summary>
+/// <summary>What the map-ground component needs to load tiles: the address of each by "column-row".</summary>
 public sealed record LevelView(double Size, double Until, IReadOnlyDictionary<string, string> Tiles)
 {
     public static LevelView From(TileLevel level, int number, Assets assets) => new(
