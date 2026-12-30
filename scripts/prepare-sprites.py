@@ -22,10 +22,13 @@ Pictures painted over a guide from landmark-guides.py already have the right ang
 They give "scale" (pixels per metre) and "anchor" (the pixel that sits on the
 landmark's position) instead, and are only cropped.
 
+    prepare-sprites.py [name ...]       all pictures if no name is given
+
 Requires Pillow.
 """
 import json
 import math
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -111,11 +114,15 @@ def prepare(spec):
     }
 
 
-specs = json.loads((ASSETS / "sprites.json").read_text())
-sprites = {side: {} for side in SIDES}
+names = sys.argv[1:]
+listing = ROOT / "web" / "Data" / "sprites.json"
+specs = [s for s in json.loads((ASSETS / "sprites.json").read_text()) if not names or s["name"] in names]
+sprites = json.loads(listing.read_text()) if names else {side: {} for side in SIDES}
 with ThreadPoolExecutor(4) as pool:
     for spec, sprite in zip(specs, pool.map(prepare, specs)):
         sprites[side_of(spec)][spec["name"]] = sprite
         size = (IMAGES / side_of(spec) / f"{spec['name']}.webp").stat().st_size / 1024
         print(f"{side_of(spec)} {spec['name']}: {sprite['width']:.0f} x {sprite['height']:.0f} m picture, {size:.0f} KiB")
-(ROOT / "web" / "Data" / "sprites.json").write_text(json.dumps(sprites, indent=2) + "\n")
+waiting = listing.with_suffix(".new")               # replaced in one step: the app may be reading it
+waiting.write_text(json.dumps(sprites, indent=2) + "\n")
+waiting.replace(listing)

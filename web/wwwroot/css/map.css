@@ -40,6 +40,22 @@ polygon.block { fill: var(--map-stone); stroke: var(--map-label); stroke-opacity
 :is([aria-current], :focus-visible) > .ring { display: inline; }
 :focus-visible:not([aria-current]) > .ring { stroke-dasharray: 5 4; }
 
+/* The studio: slots, and the one being drawn. */
+#slots, #interactions { pointer-events: none; }
+city-map:not(:has(.studio)) #slots { display: none; }
+.slot { pointer-events: auto; cursor: pointer; outline: none; }
+.slot polygon, .outline :is(polygon, line) { fill: var(--map-accent); fill-opacity: .18; stroke: var(--map-label); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.slot polygon { stroke-dasharray: 4 3; }
+:is(.slot:hover, .slot:focus-visible) polygon { fill-opacity: .4; }
+.outline .ground { pointer-events: auto; cursor: move; }
+.outline .front { stroke: var(--map-accent); stroke-width: 5px; }
+.outline text { font: 700 12px system-ui, sans-serif; text-anchor: middle; fill: var(--map-label); stroke: var(--map-label-halo); stroke-width: 3px; paint-order: stroke; }
+.outline circle { r: calc(8px * var(--mpp)); fill: #fff; stroke: var(--map-label); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: auto; cursor: grab; touch-action: none; }
+.outline .ground, .outline circle { touch-action: none; }
+.outline circle.lift { fill: var(--map-accent); cursor: ns-resize; }
+.outline.drawing .ground { pointer-events: none; }
+#stage[data-drawing], #stage[data-drawing] a { cursor: crosshair; }
+
 /* Labels keep a constant size on screen. */
 #labels text {
   transform: translate(var(--x), var(--y)) scale(var(--mpp));

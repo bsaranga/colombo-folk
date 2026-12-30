@@ -6,6 +6,9 @@ public readonly record struct Ground(double East, double North)
     /// looking down at 45 degrees. Same constants as scripts/geo_transform.py.</summary>
     public static readonly double Across = Math.Sqrt(0.75), Up = Across * Math.Sin(Math.PI / 4);
 
+    /// <summary>How far up the map one metre of height is drawn.</summary>
+    public static readonly double Rise = Math.Sqrt(1.5) * Math.Cos(Math.PI / 4);
+
     /// <summary>The same point with the city turned so that this side faces the viewer.</summary>
     public Ground From(Side side) => side is Side.Larboard ? new(-East, -North) : this;
 

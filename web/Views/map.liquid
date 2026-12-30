@@ -24,6 +24,10 @@
           {% endfor %}{% for s in model.Suburbs %}<text class="suburb" style="--x:{{ s.X }}px;--y:{{ s.Y }}px">{{ s.Name }}</text>
           {% endfor %}
         </g>
+        <g id="slots">
+          {% for s in model.Slots %}<a class="slot" href="{{ s.Href }}" {% include 'studio/whole' %} hx-get="{{ s.Href }}" aria-label="Slot: {{ s.Name }}"><polygon points="{{ s.Ground }}"/><polygon points="{{ s.Top }}"/></a>
+          {% endfor %}
+        </g>
         <g id="interactions"></g>
       </g>
     </svg></map-world>
@@ -32,21 +36,21 @@
   <header>
     <h1>Colombo</h1>
     <a href="/places" hx-get="/places">Places</a>
-    <span id="readout"></span>
+    {% if model.Studio %}<a href="/studio" {% include 'studio/whole' %} hx-get="/studio">Studio</a>
+    {% endif %}<span id="readout"></span>
   </header>
 
   <aside id="panel" aria-live="polite" hx-history-elt>
     {% assign panel = model.Panel %}{% include model.PanelTemplate %}
   </aside>
 
-  {% comment %} settle:0, or htmx would undo what the components set on the new map (sizes, positions) a moment after the swap. {% endcomment %}
   <div id="overview">
   <mini-map src="{{ model.Minimap }}" hidden><svg viewBox="{{ model.Bounds }}" role="img" aria-label="Overview: drag to move the map">
     <g class="ground"></g>
     {% for m in model.Markers %}<circle cx="{{ m.X }}" cy="{{ m.Y }}" r="130"/>{% endfor %}
     <rect/>
   </svg></mini-map>
-  <form method="post" action="/settings/side" aria-label="Side of the city" hx-post="/settings/side" hx-target="city-map" hx-select="city-map" hx-swap="outerHTML settle:0" hx-push-url="false">
+  <form method="post" action="/settings/side" aria-label="Side of the city" hx-post="/settings/side" hx-target="city-map" hx-select="city-map" hx-swap="outerHTML" hx-push-url="false">
     {% for s in model.Sides %}<button id="side-{{ s.Value }}" name="side" value="{{ s.Value }}" title="{{ s.Hint }}" aria-pressed="{% if s.Current %}true{% else %}false{% endif %}">{{ s.Text }}</button>
     {% endfor %}
   </form>

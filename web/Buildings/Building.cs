@@ -9,8 +9,11 @@ namespace ColomboFolk.Buildings;
 public sealed record Sprite(double Frontage, double Depth, double Turn, double Width, double Height, double FrontX, double FrontY, int[] Widths);
 
 /// <summary>A building shown as a picture. Lat/Lon is the middle of its plot. Its
-/// direction is fixed by the picture: see Sprite.Turn.</summary>
-public sealed record Building(string Slug, string Name, string About, double Lat, double Lon, string Sprite);
+/// direction is fixed by the picture: see Sprite.Turn. Those made in the studio also have a
+/// Plot, their outline as [east, north] in metres from the middle, and can be landmarks,
+/// which carry their name on the map.</summary>
+public sealed record Building(
+    string Slug, string Name, string About, double Lat, double Lon, string Sprite, bool Landmark = false, double Height = 0, double[][]? Plot = null);
 
 public sealed class BuildingCatalog
 {
@@ -35,6 +38,8 @@ public sealed class BuildingCatalog
         };
         if (catalog.All.FirstOrDefault(b => !catalog.Sprites.Values.Any(s => s.ContainsKey(b.Sprite))) is { } bad)
             throw new InvalidDataException($"{bad.Slug} uses unknown sprite '{bad.Sprite}'. Run scripts/prepare-sprites.py.");
+        if (catalog.All.FirstOrDefault(b => b.Landmark && b.Plot is null) is { } plain)
+            throw new InvalidDataException($"{plain.Slug} is a landmark, so it needs a plot.");
         return catalog;
     }
 

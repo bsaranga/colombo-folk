@@ -18,28 +18,14 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+from chroma import background, untint
+
 ASSETS = Path(__file__).resolve().parent.parent / "data" / "assets"
 MARGIN = 12     # pixels the painting may stray outside the guide
 
 guides = json.loads((ASSETS / "guides" / "guides.json").read_text())
 listing = ASSETS / "sprites.json"
-sprites = {s["name"]: s for s in json.loads(listing.read_text())}
-
-
-def background(rgb, colour, outside):
-    """0 where the pixel is clearly building, 1 where it is clearly background. The model
-    repaints the background a little, so each pixel is compared with what was painted
-    outside the building nearby."""
-    rgb = rgb.astype(float)
-    key = [i for i in range(3) if colour[i] > 128]
-    rest = [i for i in range(3) if i not in key]
-    weight = ndimage.gaussian_filter(outside.astype(float), 12) + 1e-6
-    local = np.dstack([ndimage.gaussian_filter(rgb[..., i] * outside, 12) / weight for i in range(3)])
-    excess = lambda c: c[..., key].min(-1) - c[..., rest].max(-1)
-    typical = np.median(excess(rgb)[outside])
-    tint = np.clip((excess(rgb) / typical - .2) / .45, 0, 1)            # still strongly tinted
-    same = np.clip(1.6 - np.linalg.norm(rgb - local, axis=-1) / 32, 0, 1)   # or like its surroundings
-    return np.maximum(tint, np.where(weight > .001, same, 0)), key, rest
+sprites = {(s["name"], s.get("side")): s for s in json.loads(listing.read_text())}
 
 
 for name in sys.argv[2:] or [n for n in guides if (Path(sys.argv[1]) / f"{n}.png").exists()]:
@@ -65,15 +51,10 @@ for name in sys.argv[2:] or [n for n in guides if (Path(sys.argv[1]) / f"{n}.png
         for i, size in enumerate(sizes, 1):
             if size < 400:
                 alpha[labels == i] = 0
-    # Take the key colour's tint off the edge.
-    out = paint.astype(float)
-    edge = ndimage.binary_dilation(alpha < .98, iterations=4)
-    limit = out[..., rest].max(-1)
-    for channel in key:
-        out[..., channel] = np.where(edge, np.minimum(out[..., channel], limit), out[..., channel])
+    out = untint(paint, alpha, key, rest)
     rgba = np.dstack([out, alpha * 255]).round().astype(np.uint8)
     Image.fromarray(rgba, "RGBA").save(ASSETS / f"{name}.webp", quality=95, method=6)
-    sprites[name] = {"name": name, "file": f"{name}.webp", "scale": guides[name]["scale"], "anchor": guides[name]["anchor"]}
+    sprites[name, None] = {"name": name, "file": f"{name}.webp", "scale": guides[name]["scale"], "anchor": guides[name]["anchor"]}
     print(f"{name}: outline within {stray[0]:.0f} px of the guide, 95% within {stray[1]:.0f} px")
 
 listing.write_text(json.dumps(list(sprites.values()), indent=2) + "\n")

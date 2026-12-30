@@ -8,6 +8,7 @@ the map: real Colombo geography drawn as a city-builder board seen from above at
 | [`specifications/spec.md`](specifications/spec.md) | The whole game |
 | [`docs/architecture.md`](docs/architecture.md) | How the app is put together, and how to add a feature |
 | [`docs/map.md`](docs/map.md) | How the map is drawn, its coordinates and layers |
+| [`docs/studio.md`](docs/studio.md) | Making buildings and landmarks: draw a slot, write a prompt, generate |
 | [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
 
 ## Architectural philosophy
@@ -43,6 +44,7 @@ Needs the .NET 10 SDK.
 ```bash
 dotnet watch --project web       # http://localhost:5090
 dotnet test ColomboFolk.slnx
+python3 tests/test_asset_agent.py      # the painting agent, without network or cost
 ```
 
 ## Rebuild the map
@@ -79,6 +81,7 @@ web/                  the app (ASP.NET Core, Liquid templates, htmx)
 tests/                tests that run the app in memory
 scripts/              the offline map pipeline (Python)
 data/landmarks.json   the few buildings shown, by OpenStreetMap id
+data/slots/           what the studio was asked to paint, one Markdown file each
 data/region/          boundary, clipped extract, extracted layers
 data/osm/             country extract
 tools/region-select/  region picker (uses Leaflet; the app does not)

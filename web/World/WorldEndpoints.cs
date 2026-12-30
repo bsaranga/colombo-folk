@@ -1,5 +1,6 @@
 using ColomboFolk.Buildings;
 using ColomboFolk.Rendering;
+using ColomboFolk.Studio;
 using Microsoft.Extensions.Options;
 
 namespace ColomboFolk.World;
@@ -24,9 +25,10 @@ public static class WorldEndpoints
             buildings.Find(slug) is { } building ? Show(http, building.Name, "partials/place", PlaceCard.From(building, world)) : NotFound());
     }
 
-    private static Page NotFound() => Page.View("errors/404", title: "Not found", statusCode: 404);
+    internal static Page NotFound() => Page.View("errors/404", title: "Not found", statusCode: 404);
 
-    private static Page Show(HttpContext http, string title, string panelView, object? panel = null)
+    /// <summary>The map with something in its panel, or only the panel if htmx asks for that.</summary>
+    internal static Page Show(HttpContext http, string title, string panelView, object? panel = null, int statusCode = 200)
     {
         http.Response.Headers.Vary = "HX-Request-Type, Cookie";
         if (http.Request.Headers["HX-Request-Type"] == "partial")
@@ -37,7 +39,7 @@ public static class WorldEndpoints
             Sides.Preferred(http), services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
             services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue,
             services.GetRequiredService<IOptionsMonitor<ZoomLimits>>().CurrentValue, services.GetRequiredService<Assets>(),
-            panelView, panel, http.Request.Path.Value ?? "/");
-        return Page.View("map", map, title);
+            services.GetService<SlotStore>(), panelView, panel, http.Request.Path.Value ?? "/");
+        return Page.View("map", map, title, statusCode);
     }
 }

@@ -8,3 +8,9 @@ data/osm/*.osm.pbf
 .DS_Store
 .scratchpad/
 .claude/settings.local.json
+
+# templates and raw paintings from the studio
+data/slots/work/
+
+# Keys, such as OPENROUTER_API_KEY
+.env

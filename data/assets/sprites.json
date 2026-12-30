@@ -160,5 +160,45 @@
       624.0,
       650.1
     ]
+  },
+  {
+    "name": "galle-face-hotel",
+    "side": "larboard",
+    "file": "galle-face-hotel-larboard.webp",
+    "scale": 5.3885,
+    "anchor": [
+      383.3,
+      722.8
+    ]
+  },
+  {
+    "name": "galle-face-hotel",
+    "side": "starboard",
+    "file": "galle-face-hotel.webp",
+    "scale": 5.3885,
+    "anchor": [
+      400.7,
+      714.4
+    ]
+  },
+  {
+    "name": "colombo-city-center",
+    "side": "starboard",
+    "file": "colombo-city-center.webp",
+    "scale": 5.0549,
+    "anchor": [
+      420.8,
+      1028.1
+    ]
+  },
+  {
+    "name": "colombo-city-center",
+    "side": "larboard",
+    "file": "colombo-city-center-larboard.webp",
+    "scale": 5.0733,
+    "anchor": [
+      335.0,
+      991.9
+    ]
   }
 ]

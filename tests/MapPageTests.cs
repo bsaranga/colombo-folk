@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text.RegularExpressions;
 using ColomboFolk.World;
@@ -79,7 +82,10 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
             var html = await _client.GetStringAsync(url);   // throws on 404
             foreach (Match link in Regex.Matches(html, "href=\"(/(?:(?:places|buildings)[^\"]*)?)\"")) queue.Enqueue(link.Groups[1].Value);
         }
-        Assert.Equal(17, seen.Count);   // map, list, 14 places and 1 building
+        // The map, the list, 14 places and however many buildings the studio has made.
+        var data = Path.Combine(factory.Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Data", "buildings.json");
+        using var buildings = JsonDocument.Parse(await File.ReadAllTextAsync(data));
+        Assert.Equal(16 + buildings.RootElement.GetArrayLength(), seen.Count);
     }
 
     [Fact]

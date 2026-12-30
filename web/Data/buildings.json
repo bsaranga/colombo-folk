@@ -6,5 +6,73 @@
     "lat": 6.9335,
     "lon": 79.843537,
     "sprite": "dutch-hospital"
+  },
+  {
+    "slug": "galle-face-hotel",
+    "name": "Galle Face Hotel",
+    "about": "Galle Face Hotel",
+    "lat": 6.9204956,
+    "lon": 79.8459823,
+    "sprite": "galle-face-hotel",
+    "landmark": false,
+    "height": 43.5,
+    "plot": [
+      [
+        -70.47,
+        11.11
+      ],
+      [
+        -59.55,
+        -5.63
+      ],
+      [
+        -42.52,
+        -50.95
+      ],
+      [
+        66.12,
+        -11.71
+      ],
+      [
+        48.84,
+        42.17
+      ],
+      [
+        42.17,
+        49.04
+      ]
+    ]
+  },
+  {
+    "slug": "colombo-city-center",
+    "name": "Colombo City Center",
+    "about": "Colombo City Center",
+    "lat": 6.9175534,
+    "lon": 79.8553761,
+    "sprite": "colombo-city-center",
+    "landmark": false,
+    "height": 99.5,
+    "plot": [
+      [
+        -67.13,
+        5.47
+      ],
+      [
+        -27.79,
+        -49.28
+      ],
+      [
+        27.81,
+        -22.94
+      ],
+      [
+        62.22,
+        9.18
+      ],
+      [
+        41.49,
+        46.96
+      ]
+    ]
   }
 ]

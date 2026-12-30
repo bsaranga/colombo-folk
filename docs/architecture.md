@@ -44,6 +44,7 @@ an overview of the map still work, but the landmark pictures do not appear.
 ```
 web/World/       places and suburbs: data, endpoints, view models
 web/Buildings/   buildings and their pictures
+web/Studio/      drawing slots, and painting them here or with an agent; development only (studio.md)
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
 web/wwwroot/js/  main.js, components/ (web components), projection.js, htmx 4.0.2
@@ -67,6 +68,7 @@ It lives in web components, one per file in `web/wwwroot/js/components/`:
 | `<map-world>` | landmarks and buildings: pictures, labels, the selected place |
 | `<mini-map>` | the overview; click or drag to move |
 | `<map-focus href>` | points the map at a place while it is on the page |
+| `<slot-outline>` | draws a slot in the studio and writes it into the form |
 
 - **The server renders the content; a component adds behaviour to it.** No shadow DOM, so
   htmx, the stylesheets and the server's HTML work inside components as anywhere else.
@@ -75,6 +77,9 @@ It lives in web components, one per file in `web/wwwroot/js/components/`:
   The map's methods and events are listed at the top of `city-map.js`.
 - **The server steers the map with HTML.** A panel that contains `<map-focus>` moves the
   map when htmx swaps it in, and lets go when it is swapped out.
+- **Replacing the whole map** is also fine: target and select `city-map`. The new one looks
+  at the same ground. htmx settling is off (`_layout.liquid`), as it would undo what the
+  components set on it.
 - **Not inside SVG.** Browsers do not allow custom elements there, so `<map-world>` looks
   after all landmarks at once.
 - **To add one:** create the file, call `customElements.define`, and import it in
@@ -94,4 +99,4 @@ Buying a property, for example:
    handling is set on `<body>` in `_layout.liquid`: other errors leave the page
    alone and show a message. Add an `hx-status:422` rule there with the first form.
 5. Add antiforgery tokens with the first form that changes the game. There are none yet:
-   the only form sets a harmless preference.
+   one form sets a harmless preference, and the studio refuses requests from other sites.

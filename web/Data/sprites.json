@@ -222,7 +222,60 @@
         640,
         1158
       ]
+    },
+    "galle-face-hotel": {
+      "frontage": 0,
+      "depth": 0,
+      "turn": 0,
+      "width": 138.629,
+      "height": 155.888,
+      "frontX": 70.836,
+      "frontY": 98.246,
+      "widths": [
+        256,
+        747
+      ]
+    },
+    "colombo-city-center": {
+      "frontage": 0,
+      "depth": 0,
+      "turn": 0,
+      "width": 109.399,
+      "height": 185.563,
+      "frontX": 63.068,
+      "frontY": 138.104,
+      "widths": [
+        256,
+        553
+      ]
     }
   },
-  "larboard": {}
+  "larboard": {
+    "galle-face-hotel": {
+      "frontage": 0,
+      "depth": 0,
+      "turn": 0,
+      "width": 138.629,
+      "height": 156.073,
+      "frontX": 67.607,
+      "frontY": 99.991,
+      "widths": [
+        256,
+        747
+      ]
+    },
+    "colombo-city-center": {
+      "frontage": 0,
+      "depth": 0,
+      "turn": 0,
+      "width": 109.396,
+      "height": 182.918,
+      "frontX": 46.124,
+      "frontY": 128.496,
+      "widths": [
+        256,
+        555
+      ]
+    }
+  }
 }

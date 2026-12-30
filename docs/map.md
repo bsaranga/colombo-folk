@@ -38,8 +38,8 @@ between them, and the map keeps looking at the same ground.
   from its real footprint, and a building as its plot. Larboard has no pictures yet.
 - **To add a larboard picture,** give its entry in `data/assets/sprites.json` the same `name`
   as the starboard one and `"side": "larboard"`, then run `prepare-sprites.py` and
-  `generate-map.py` and restart the app. Nothing else has to change. The guide scripts and
-  `cut-out.py` only know the starboard side so far.
+  `generate-map.py` and restart the app. Nothing else has to change. The studio does all
+  this by itself; the older guide scripts and `cut-out.py` only know the starboard side.
 
 ## Coordinates
 
@@ -163,7 +163,8 @@ come later. Until then, every picture, whoever or whatever makes it, must:
 - **have a transparent background** in its final form;
 - **match the pictures already on the map** when placed beside them.
 
-The two sections below give the steps.
+The easiest way is the [studio](studio.md). The two sections below are for shapes that need a
+more detailed guide than a block.
 
 ## Painting a landmark
 

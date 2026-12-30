@@ -1,5 +1,6 @@
 using ColomboFolk.Buildings;
 using ColomboFolk.Rendering;
+using ColomboFolk.Studio;
 using ColomboFolk.World;
 using Microsoft.Extensions.Options;
 
@@ -26,11 +27,13 @@ builder.Services.AddSingleton(services =>
     var env = services.GetRequiredService<IWebHostEnvironment>();
     return WorldMap.Load(Path.Combine(env.ContentRootPath, "Data", "world.json"));
 });
-builder.Services.AddSingleton(services =>
-    BuildingCatalog.Load(Path.Combine(services.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Data")));
+builder.Services.AddSingleton<CatalogSource>();
+builder.Services.AddTransient(services => services.GetRequiredService<CatalogSource>().Current);
+if (builder.Environment.IsDevelopment()) builder.Services.AddStudio();
 builder.Services.AddResponseCompression();
 
 var app = builder.Build();
+_ = app.Services.GetRequiredService<CatalogSource>().Current;   // a broken file stops the app here
 
 if (!app.Environment.IsDevelopment())
 {
@@ -43,6 +46,7 @@ app.MapStaticAssets();
 
 app.MapWorld();
 app.MapSides();
+if (app.Environment.IsDevelopment()) app.MapStudio();
 
 app.Map("/error", () => Page.View("errors/500", title: "Something went wrong", statusCode: 500));
 app.MapFallback(() => Page.View("errors/404", title: "Not found", statusCode: 404));

@@ -21,10 +21,11 @@ public sealed record BuildingMarker(
         Ground Corner(double along, double across) => new(along * cos - across * sin, along * sin + across * cos);
         Ground[] corners = [Corner(-halfDepth, -halfFront), Corner(halfDepth, -halfFront), Corner(halfDepth, halfFront), Corner(-halfDepth, halfFront)];
         var front = corners[0].ToWorld();
+        var outline = b.Plot is null ? corners.AsEnumerable() : b.Plot.Select(c => new Ground(c[0], c[1]).From(side));
         return new(
             b.Name, $"/buildings/{b.Slug}", selected,
             string.Create(CultureInfo.InvariantCulture, $"--x:{x:F2}px;--y:{y:F2}px"),
-            string.Join(' ', corners.Select(c => c.ToWorld()).Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.X:F2},{p.Y:F2}"))),
+            string.Join(' ', outline.Select(c => c.ToWorld()).Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.X:F2},{p.Y:F2}"))),
             sprite is null ? null : PictureView.From(side, b.Sprite, sprite, Math.Round(front.X - sprite.FrontX, 3), Math.Round(front.Y - sprite.FrontY, 3), assets));
     }
 }

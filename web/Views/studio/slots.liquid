@@ -1,0 +1,10 @@
+<section class="studio">
+  {% include 'studio/close' %}
+  <h2>Studio</h2>
+  <p>Mark a slot on the map, say what goes there, and have it painted from both sides.</p>
+  <p><a class="action" href="/studio/new" {% include 'studio/whole' %} hx-get="/studio/new">New slot</a></p>
+  <ul>
+    {% for s in panel.Slots %}<li><a href="{{ s.Href }}" {% include 'studio/whole' %} hx-get="{{ s.Href }}">{{ s.Name }}</a> <span class="quiet">{{ s.Note }}</span></li>
+    {% endfor %}
+  </ul>
+</section>

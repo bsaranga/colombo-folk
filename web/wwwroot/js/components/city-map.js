@@ -13,11 +13,14 @@
      lookAt(x, y, k), refresh()          move it, or draw again
      select(href)                        point out a place; null for none
      tell(text)                          show a short message
+     projection                          between the screen, the ground and GPS (projection.js)
      placed                              false until it is looking somewhere
    When the server replaces the map to show the other side, the new one looks at the same
    ground as the old one did.
    Events: "map:camera" on every drawn frame, detail.zoomed if the scale changed.
-           "map:select", detail.href. */
+           "map:select", detail.href.
+           "map:tap", a click on the map; detail.x and y in map units, detail.target. A part
+           that uses the tap itself calls preventDefault: no link opens, no panel closes. */
 import { createProjection } from "../projection.js";
 
 const CLOSE_UP = 0.9;     // metres per pixel below which lane markings show
@@ -26,7 +29,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export class CityMap extends HTMLElement {
   static #left = null;   // where the last map on this page was looking, as seen from starboard
   camera = { x: 0, y: 0, k: 1 };
-  #stage; #readout; #projection; #start; #listening;
+  #stage; #readout; #start; #listening;
   #turn = 1;
   #resumed = false;
   #frame = 0;
@@ -41,7 +44,7 @@ export class CityMap extends HTMLElement {
     this.bounds = { x, y, w, h };
     const [startX, startY, startWidth] = numbers("start");
     this.#start = { x: startX, y: startY, width: startWidth };
-    this.#projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"), this.getAttribute("side") === "larboard");
+    this.projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"), this.getAttribute("side") === "larboard");
     this.#turn = this.getAttribute("side") === "larboard" ? -1 : 1;
     this.#stage = this.querySelector("#stage");
     this.#readout = this.querySelector("#readout");
@@ -186,7 +189,7 @@ export class CityMap extends HTMLElement {
     const { camera } = this;
     if (!this.#pointers.has(e.pointerId)) {
       if (this.#stage.contains(e.target)) {
-        const p = this.#projection.toWgs84((e.clientX - camera.x) / camera.k, (e.clientY - camera.y) / camera.k);
+        const p = this.projection.toWgs84((e.clientX - camera.x) / camera.k, (e.clientY - camera.y) / camera.k);
         this.tell(`${p.lat.toFixed(5)}° N, ${p.lon.toFixed(5)}° E`);
       }
       return;
@@ -213,8 +216,12 @@ export class CityMap extends HTMLElement {
   // Captured, so the end of a drag never reaches the link under the pointer.
   #click(e) {
     const byPointer = e.detail > 0;   // Enter on a link also clicks, with detail 0
-    if (byPointer && this.#travelled > 5) { e.preventDefault(); e.stopPropagation(); }
-    else if (!e.target.closest("a")) this.#closePanel();
+    const { camera } = this;
+    const at = { x: (e.clientX - camera.x) / camera.k, y: (e.clientY - camera.y) / camera.k, target: e.target };
+    if (byPointer && (this.#travelled > 5 || !this.dispatchEvent(new CustomEvent("map:tap", { detail: at, cancelable: true })))) {
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (!e.target.closest("a")) this.#closePanel();
   }
 
   #wheel(e) {
@@ -224,6 +231,7 @@ export class CityMap extends HTMLElement {
   }
 
   #key(e) {
+    if (e.target.closest?.("input, textarea, select")) return;   // typing
     if (e.key === "+" || e.key === "=") this.#zoomAt(1.4);
     else if (e.key === "-") this.#zoomAt(1 / 1.4);
     else if (e.key === "Escape") this.#closePanel();

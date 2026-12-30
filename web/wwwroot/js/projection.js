@@ -3,6 +3,7 @@
    const p = createProjection(originE, originN, turned);   // turned: seen from the larboard side
    p.toWorld(lat, lon)  -> { x, y }       where to draw something
    p.toWgs84(x, y)      -> { lat, lon }   what a map position means
+   p.ground                               the same by way of metres on the ground, for measuring
 */
 export function createProjection(originE, originN, turned = false) {
   const TURN = turned ? -1 : 1;                  // half a turn of the city under the same camera
@@ -63,16 +64,17 @@ export function createProjection(originE, originN, turned = false) {
     return { lat: lat / RAD, lon: lon / RAD + LON0 };
   }
 
+  const ground = {
+    /** Metres from the map origin, east and north, whichever side the map is seen from. */
+    fromWorld: (x, y) => ({ e: (TURN * (x / ACROSS - y / UP)) / 2, n: (TURN * (-x / ACROSS - y / UP)) / 2 }),
+    toWorld: ({ e, n }) => ({ x: TURN * (e - n) * ACROSS, y: -TURN * (e + n) * UP }),
+    fromWgs84(lat, lon) { const utm = toUtm(lat, lon); return { e: utm.e - originE, n: utm.n - originN }; },
+    toWgs84: ({ e, n }) => fromUtm(e + originE, n + originN),
+  };
   return {
-    toWorld(lat, lon) {
-      const utm = toUtm(lat, lon);
-      const e = TURN * (utm.e - originE), n = TURN * (utm.n - originN);
-      return { x: (e - n) * ACROSS, y: -(e + n) * UP };
-    },
-    toWgs84(x, y) {
-      const e = (x / ACROSS - y / UP) / 2;
-      const n = (-x / ACROSS - y / UP) / 2;
-      return fromUtm(TURN * e + originE, TURN * n + originN);
-    },
+    ground,
+    rise: Math.sqrt(1.5) * Math.cos(CAMERA * RAD),   // how far up one metre of height is drawn
+    toWorld: (lat, lon) => ground.toWorld(ground.fromWgs84(lat, lon)),
+    toWgs84: (x, y) => ground.toWgs84(ground.fromWorld(x, y)),
   };
 }

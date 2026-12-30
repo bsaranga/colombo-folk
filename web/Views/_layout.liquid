@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% comment %} No settling: htmx would undo what the components set on a new map (sizes, positions) a moment after the swap. {% endcomment %}
+  <meta name="htmx-config" content='{"defaultSettleDelay":0}'>
   <title>{{ title }}</title>
   <link rel="icon" href="data:,">
   <style>{{ colours | raw }}</style>
