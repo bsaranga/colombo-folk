@@ -3,6 +3,23 @@
 The server sends HTML. That HTML carries both the data and the links and forms for
 whatever the player may do next, so the browser never needs to know the rules.
 
+## Principles
+
+The [README](../README.md#architectural-philosophy) gives the philosophy. In practice:
+
+- **Try the plainest thing first:** a link or form, then htmx, then a web component. Move
+  on only when the simpler one cannot do the job.
+- **htmx is the only JavaScript library in the app.** Before adding another, consider
+  writing the small part we need. If a library is still the better choice, say why.
+- **The server owns the state.** What the player sees and may do next is in the HTML it
+  sends. The browser does not keep its own copy of game data or work out the rules.
+- **Cookies are for preferences and settings only,** never for game state. There are none
+  yet.
+- **Passing state may live in a component,** such as where the camera is or which tiles have
+  loaded. It is lost on reload, and nothing in the game may depend on it.
+- **Use HTTP as designed.** Each thing has its own URL, `GET` never changes anything, and
+  methods, status codes and caching headers mean what the standard says.
+
 ## One URL, one page
 
 | URL | Panel shows |

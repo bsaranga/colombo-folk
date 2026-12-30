@@ -10,6 +10,32 @@ the map: real Colombo geography drawn as a city-builder board seen from above at
 | [`docs/map.md`](docs/map.md) | How the map is drawn, its coordinates and layers |
 | [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
 
+## Architectural philosophy
+
+- **Open web standards first.** No React, and no other bloated JavaScript library or
+  framework. We keep development minimal, and we are happy to reinvent the wheel when
+  there is a good reason to.
+- **Web Components for sophisticated client-side behaviour.** Anything beyond links, forms
+  and htmx is wrapped in a custom element.
+- **HATEOAS as far as possible.** Most application state lives in the hypertext itself. The
+  only state kept on the client is a few user preferences and settings, in cookies. If you
+  are a contributor, please read [*Hypermedia Systems*](https://hypermedia.systems/) by
+  Carson Gross, Adam Stepinski and Deniz Akşimşek.
+- **REST as Roy Fielding intended it**, or at least we strive for it. See
+  [his dissertation](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm).
+- **Boring technology, pushed hard.** We want to see how far it can take us before we
+  really need, dare we say it, a virtual DOM, client-side state management and/or something three.js.
+
+[`docs/architecture.md`](docs/architecture.md) shows what this means in the code.
+
+## Game development
+
+- **One distinct visual style.** Everything in the game must look as if it belongs to the
+  same world. Style guides will come later.
+- **Generated assets must comply with our visual prompting guidelines**, whichever tool or
+  model makes them. Until the style guides are written, follow
+  [the artwork steps in `docs/map.md`](docs/map.md#artwork-rules).
+
 ## Run it
 
 Needs the .NET 10 SDK.
@@ -31,8 +57,8 @@ python3 scripts/extract-features.py  # sort it into data/region/features/*.geojs
 python3 scripts/generate-map.py      # draw web/wwwroot/map/ and web/Data/world.json
 ```
 
-To change only colours or road widths, rerun just the last step. Restart the app
-afterwards: it reads `world.json` at startup.
+Restart the app afterwards: it reads `world.json` at startup. Colours, zoom limits and
+minimum road widths need no rebuild; [`docs/map.md`](docs/map.md) says where each is set.
 
 ## Region
 

@@ -126,6 +126,22 @@ colour; the others list only what they change. Refresh the page to see an edit.
 - The colours of `day` are also written into `map/0/0-0.svg`, for browsers without
   JavaScript. Rerun `generate-map.py` after changing them.
 
+## Artwork rules
+
+The game keeps one distinct visual style. Full style guides and prompting guidelines will
+come later. Until then, every picture, whoever or whatever makes it, must:
+
+- **be painted over a guide image** drawn by our scripts, because image models do not follow
+  angles given only in words;
+- **keep the guide's angle, shape and scale**, so that it stands correctly on the map;
+- **use the same painting style:** fine dark ink outlines, soft watercolour texture, light
+  weathering and warm daylight from the left. The full wording is in the prompt at the end
+  of `scripts/landmark-guides.py`; reuse it. The colour schemes shift pictures from there;
+- **have a transparent background** in its final form;
+- **match the pictures already on the map** when placed beside them.
+
+The two sections below give the steps.
+
 ## Painting a landmark
 
 The landmark pictures are painted on this computer over simple 3D models. The model
