@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building viewer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/": "./vendor/three/"}}</script>
+<script type="module" src="viewer.js"></script>
+<canvas id="view"></canvas>
+<form id="panel">
+  <label>Building <select name="building"></select></label>
+  <label>Detail <select name="level"></select></label>
+  <label>Copies <input name="copies" type="number" min="1" max="100" value="1"></label>
+  <label>View <select name="view"></select></label>
+  <output id="numbers">Loading…</output>
+</form>
+</html>

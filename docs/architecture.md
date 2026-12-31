@@ -11,6 +11,8 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
   on only when the simpler one cannot do the job.
 - **htmx is the only JavaScript library in the app.** Before adding another, consider
   writing the small part we need. If a library is still the better choice, say why.
+- **three.js is agreed as the next one,** to draw the coming 3D game (the README says why).
+  It is not in the app yet. It only draws: the server still owns the state and the rules.
 - **The server owns the state.** What the player sees and may do next is in the HTML it
   sends. The browser does not keep its own copy of game data or work out the rules.
 - **Cookies are for preferences and settings only,** never for game state. The only one so

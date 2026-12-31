@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "name": "corner-shop",
+  "type": "shophouse",
+  "plan": {
+    "outline": [[-8.0, 3.0], [-3.0, 3.0], [-3.0, -1.0], [-8.0, -1.0], [-8.0, -7.0], [8.0, -7.0], [8.0, 7.0], [-8.0, 7.0]],
+    "front": [4, 5],
+    "source": "svg:corner-shop.svg",
+    "shared": [3]
+  },
+  "style": "british"
+}

@@ -1,0 +1,90 @@
+{
+  "about": "Defaults for each type: first 'any', then the style on top. A value is used as it is; {\"pick\": [...]} takes one of the list and {\"between\": [low, high]} a number, both chosen by the seed. Repeat an entry in a list to make it likelier.",
+  "civic": {
+    "any": {
+      "style": {"pick": ["british", "british", "mixed"]},
+      "condition": {"pick": ["excellent", "good", "good", "worn"]},
+      "height": {"floors": 2, "ground": {"between": [4.4, 4.9]}, "floor": {"between": [4.2, 4.7]}, "plinth": {"between": [0.7, 1.1]}},
+      "walls": {"finish": "limewash", "ground": {"pick": ["jointed", "jointed", "same"]}, "corners": {"pick": ["quoins", "pilasters"]}},
+      "colours": {"walls": {"pick": ["#f3ede0", "#efe3c4", "#e8d3a2", "#e4c4a0", "#f4f1ea"]}, "trim": "#f7f4ec", "joinery": {"pick": ["#2f5a4a", "#33506b", "#5b3a26", "#e9e4d6"]}, "roof": "#ffffff"},
+      "bay": {"between": [3.4, 4.0]},
+      "windows": {"ground": "window-arch", "upper": "window-sash", "verandah": "window-louvre", "side": "window-sash"},
+      "door": "door-arch",
+      "shops": {"front": false, "open": 0.8, "signs": false},
+      "verandah": {"kind": {"pick": ["arcade", "arcade", "none"]}, "sides": ["front"], "depth": {"between": [2.4, 3.0]}, "floors": {"pick": [1, 2]}, "above": "rooms", "tall": false, "column": "column-tuscan", "railing": "balustrade", "valance": false},
+      "portico": {"columns": {"pick": [4, 6, 6]}, "column": {"pick": ["column-ionic", "column-tuscan"]}, "floors": 2, "depth": {"between": [2.8, 3.4]}},
+      "roof": {"shape": {"pick": ["hip", "parapet"]}, "pitch": {"between": [26, 31]}, "tiles": "flat", "overhang": 0.5, "vents": {"pick": [0, 0, 2]}},
+      "gable": "none",
+      "parapet": {"kind": "balustrade", "urns": {"pick": [true, false]}, "panel": false},
+      "tower": {"pick": ["none", "cupola", "clock"]},
+      "lamps": true
+    },
+    "dutch": {
+      "walls": {"ground": "same", "corners": "quoins"},
+      "colours": {"joinery": {"pick": ["#2f5a4a", "#5b3a26", "#7a2f25"]}},
+      "windows": {"ground": "window-dutch", "upper": "window-dutch", "side": "window-dutch"},
+      "door": "door-dutch",
+      "verandah": {"kind": {"pick": ["columns", "arcade"]}, "column": "column-tuscan", "railing": "railing-timber"},
+      "portico": {"columns": 0},
+      "roof": {"shape": "hip", "pitch": {"between": [33, 38]}, "tiles": "round"},
+      "gable": {"pick": ["scrolled", "bell"]},
+      "tower": {"pick": ["none", "none", "cupola"]}
+    }
+  },
+  "shophouse": {
+    "any": {
+      "style": {"pick": ["dutch", "dutch", "mixed", "british"]},
+      "condition": {"pick": ["good", "good", "worn", "worn", "damaged"]},
+      "height": {"floors": 2, "ground": {"between": [3.7, 4.1]}, "floor": {"between": [3.4, 3.8]}, "plinth": 0.2},
+      "walls": {"finish": "limewash", "ground": "same", "corners": "none"},
+      "colours": {"walls": {"pick": ["#f2ead8", "#ecd9ae", "#dcb98a", "#e7c3b0", "#c9d5cc", "#b9cbd6"]}, "trim": "#f6f2e8", "joinery": {"pick": ["#2f5a4a", "#7a2f25", "#33506b", "#5b3a26", "#8a6a2c"]}, "roof": "#ffffff"},
+      "bay": {"between": [2.9, 3.2]},
+      "windows": {"ground": "window-dutch", "upper": {"pick": ["window-dutch", "window-louvre"]}, "verandah": "window-louvre", "side": "window-barred"},
+      "door": "none",
+      "shops": {"front": true, "open": {"between": [0.5, 1.0]}, "signs": {"pick": [true, true, false]}},
+      "verandah": {"kind": {"pick": ["columns", "columns", "arcade", "none"]}, "sides": ["front"], "depth": {"between": [1.9, 2.4]}, "floors": 1, "above": {"pick": ["lean-to", "rooms"]}, "tall": false, "column": {"pick": ["column-stout", "column-square"]}, "railing": {"pick": ["railing-timber", "railing-iron"]}, "valance": false},
+      "portico": {"columns": 0, "column": "column-tuscan", "floors": 1, "depth": 2.4},
+      "roof": {"shape": {"pick": ["gable", "hip"]}, "pitch": {"between": [34, 40]}, "tiles": "round", "overhang": 0.45, "vents": 0},
+      "gable": {"pick": ["scrolled", "scrolled", "bell", "stepped", "none"]},
+      "parapet": {"kind": "solid", "urns": false, "panel": true},
+      "tower": "none",
+      "lamps": false
+    },
+    "british": {
+      "windows": {"upper": {"pick": ["window-sash", "window-arch"]}},
+      "walls": {"corners": "pilasters"},
+      "roof": {"shape": {"pick": ["parapet", "gable"]}, "tiles": "flat", "pitch": {"between": [28, 32]}},
+      "gable": "none",
+      "verandah": {"column": "column-tuscan", "railing": "railing-iron", "kind": {"pick": ["arcade", "columns"]}, "above": "rooms"},
+      "parapet": {"kind": {"pick": ["solid", "balustrade"]}}
+    }
+  },
+  "bungalow": {
+    "any": {
+      "style": {"pick": ["british", "mixed", "dutch"]},
+      "condition": {"pick": ["excellent", "good", "good", "worn"]},
+      "height": {"floors": 1, "ground": {"between": [3.7, 4.2]}, "floor": 3.6, "plinth": {"between": [0.5, 0.8]}},
+      "walls": {"finish": "limewash", "ground": "same", "corners": "none"},
+      "colours": {"walls": {"pick": ["#f4efe2", "#efe0bb", "#e6cfae"]}, "trim": "#f7f4ec", "joinery": {"pick": ["#2f5a4a", "#e9e4d6", "#5b3a26"]}, "roof": "#ffffff"},
+      "bay": {"between": [3.2, 3.8]},
+      "windows": {"ground": "window-sash", "upper": "window-sash", "verandah": "window-louvre", "side": "window-sash"},
+      "door": "door-arch",
+      "shops": {"front": false, "open": 0, "signs": false},
+      "verandah": {"kind": "columns", "sides": {"pick": [["front"], ["front", "side"]]}, "depth": {"between": [2.4, 3.0]}, "floors": 1, "above": "lean-to", "tall": false, "column": {"pick": ["column-post", "column-post", "column-tuscan"]}, "railing": "railing-timber", "valance": true},
+      "portico": {"columns": {"pick": [0, 2]}, "column": "column-square", "floors": 1, "depth": 2.6},
+      "roof": {"shape": "hip", "pitch": {"between": [28, 34]}, "tiles": "flat", "overhang": 0.6, "vents": {"pick": [0, 0, 1]}},
+      "gable": "none",
+      "parapet": {"kind": "solid", "urns": false, "panel": false},
+      "tower": "none",
+      "lamps": true
+    },
+    "dutch": {
+      "windows": {"ground": "window-dutch", "side": "window-dutch"},
+      "door": "door-dutch",
+      "verandah": {"column": {"pick": ["column-stout", "column-square"]}, "valance": false},
+      "portico": {"columns": 0},
+      "roof": {"tiles": "round", "pitch": {"between": [33, 38]}},
+      "gable": {"pick": ["none", "bell", "scrolled"]}
+    }
+  }
+}

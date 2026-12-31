@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 18 16" fill="none" stroke-width=".15">
+  <!-- 1 unit = 1 metre. Streets run along the bottom and up the right side; a neighbour stands on the left. -->
+  <polygon points="0,0 16,0 16,14 0,14 0,8 5,8 5,4 0,4" stroke="black"/>
+  <line class="front" x1="1" y1="14" x2="15" y2="14" stroke="red"/>
+  <line class="front" x1="16" y1="1" x2="16" y2="13" stroke="red"/>
+  <line class="shared" x1="0" y1="9" x2="0" y2="13" stroke="blue"/>
+</svg>

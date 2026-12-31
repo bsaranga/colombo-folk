@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recipe.schema.json",
+  "title": "Building recipe",
+  "description": "One building. Only schemaVersion, type and plan are required; the seed chooses the rest from types.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "type", "plan"],
+  "$defs": {
+    "point": {"type": "array", "prefixItems": [{"type": "number"}, {"type": "number"}], "items": false, "minItems": 2},
+    "ring": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 3, "maxItems": 200},
+    "wall": {"type": "integer", "minimum": 0},
+    "colour": {"type": "string", "pattern": "^#[0-9a-f]{6}$"},
+    "window": {"enum": ["none", "window-sash", "window-louvre", "window-arch", "window-dutch", "window-barred"]}
+  },
+  "properties": {
+    "schemaVersion": {"const": 1, "description": "Version of this format."},
+    "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Used for file names. Default: the recipe's own file name."},
+    "type": {"enum": ["civic", "shophouse", "bungalow"], "description": "Kind of building. Sets the defaults."},
+    "style": {"enum": ["british", "dutch", "mixed"], "description": "Colonial style. Also sets mouldings: British walls get string courses and cornices, Dutch walls stay plain."},
+    "seed": {"type": "integer", "minimum": 0, "description": "Same recipe and seed, same building. Default 1."},
+    "condition": {"enum": ["excellent", "good", "worn", "damaged", "derelict"], "description": "Rain stains, damp, faded paint and fallen plaster."},
+    "plan": {
+      "type": "object", "additionalProperties": false, "required": ["outline"],
+      "description": "The ground the building covers, verandahs and porticoes included.",
+      "properties": {
+        "outline": {"$ref": "#/$defs/ring", "description": "Corners in metres, in either direction, last corner not repeated. Wall n runs from corner n to corner n + 1."},
+        "front": {"oneOf": [{"$ref": "#/$defs/wall"}, {"type": "array", "items": {"$ref": "#/$defs/wall"}, "minItems": 1, "uniqueItems": true}], "description": "Number of the wall with the entrance. On a corner plot a list: the entrance wall first. Default 0."},
+        "shared": {"type": "array", "items": {"$ref": "#/$defs/wall"}, "uniqueItems": true, "description": "Walls that touch a neighbour. They stay blank."},
+        "courts": {"type": "array", "items": {"$ref": "#/$defs/ring"}, "maxItems": 4, "description": "Open yards inside the outline."},
+        "source": {"type": "string", "description": "Where the outline came from, such as osm:w1164774105."}
+      }
+    },
+    "height": {
+      "type": "object", "additionalProperties": false, "description": "Metres.",
+      "properties": {
+        "floors": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Number of storeys."},
+        "ground": {"type": "number", "minimum": 2.8, "maximum": 7, "description": "Ground floor height."},
+        "floor": {"type": "number", "minimum": 2.8, "maximum": 7, "description": "Height of each floor above."},
+        "plinth": {"type": "number", "minimum": 0, "maximum": 2, "description": "Ground floor level above the street."},
+        "walls": {"type": "number", "minimum": 2.8, "maximum": 30, "description": "Street to top of wall. If given, the floors are stretched to fit."}
+      }
+    },
+    "walls": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "finish": {"enum": ["limewash", "brick"], "description": "Surface of all walls."},
+        "ground": {"enum": ["same", "jointed"], "description": "Ground floor: same as above, or stucco lined out as stone blocks."},
+        "corners": {"enum": ["none", "quoins", "pilasters"], "description": "Corner blocks, or flat piers between the bays of the front."}
+      }
+    },
+    "colours": {
+      "type": "object", "additionalProperties": false, "description": "Hex colours, lower case.",
+      "properties": {
+        "walls": {"$ref": "#/$defs/colour", "description": "Limewash."},
+        "trim": {"$ref": "#/$defs/colour", "description": "Mouldings, columns, window surrounds."},
+        "joinery": {"$ref": "#/$defs/colour", "description": "Shutters, doors, timber railings, shop boards."},
+        "roof": {"$ref": "#/$defs/colour", "description": "Multiplies the tile picture; #ffffff leaves it as it is."}
+      }
+    },
+    "bay": {"type": "number", "minimum": 2, "maximum": 8, "description": "Wanted distance between windows, in metres. Adjusted so that whole bays fit each wall."},
+    "windows": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "ground": {"$ref": "#/$defs/window", "description": "Ground floor, street fronts."},
+        "upper": {"$ref": "#/$defs/window", "description": "Upper floors, street fronts."},
+        "verandah": {"$ref": "#/$defs/window", "description": "Walls behind a verandah."},
+        "side": {"$ref": "#/$defs/window", "description": "Sides and back. High small windows if the part is window-barred."}
+      }
+    },
+    "door": {"enum": ["none", "door-dutch", "door-arch", "door-plain"], "description": "Main door, in the middle of the entrance wall."},
+    "shops": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "front": {"type": "boolean", "description": "Shops along the ground floor of street fronts."},
+        "open": {"type": "number", "minimum": 0, "maximum": 1, "description": "Share of shops that are open; the others are boarded up for the day."},
+        "signs": {"type": "boolean", "description": "Painted boards above the shops."}
+      }
+    },
+    "verandah": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["none", "columns", "arcade"], "description": "Open, on columns, or behind an arcade of round arches."},
+        "sides": {"type": "array", "items": {"enum": ["front", "side", "rear", "court"]}, "uniqueItems": true, "description": "Which walls have one."},
+        "depth": {"type": "number", "minimum": 1.2, "maximum": 5, "description": "Metres, taken out of the outline. Narrower, or left out, where the plan is too tight."},
+        "floors": {"type": "integer", "minimum": 1, "maximum": 5, "description": "How many storeys have it."},
+        "above": {"enum": ["lean-to", "rooms"], "description": "What is on top if the building is higher: its own roof, or rooms built out over it. Ignored if it reaches the top: the main roof covers it."},
+        "tall": {"type": "boolean", "description": "Columns run the whole height with no floors between, as at the Dutch Museum."},
+        "column": {"enum": ["column-stout", "column-square", "column-tuscan", "column-ionic", "column-post"], "description": "Kind of column. Upper floors of an arcade use it too."},
+        "railing": {"enum": ["none", "railing-iron", "railing-timber", "balustrade"], "description": "Between the columns of upper floors."},
+        "valance": {"type": "boolean", "description": "Fretwork boards hanging between the columns, under the eaves."}
+      }
+    },
+    "portico": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "columns": {"type": "integer", "enum": [0, 2, 4, 6, 8], "description": "Number of columns; 0 for no portico."},
+        "column": {"enum": ["column-tuscan", "column-ionic", "column-square", "column-post"], "description": "Kind of column."},
+        "floors": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Storeys that the columns span."},
+        "depth": {"type": "number", "minimum": 1.5, "maximum": 6, "description": "Metres, taken out of the outline. Left out where the plan is too tight."}
+      }
+    },
+    "roof": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "shape": {"enum": ["hip", "gable", "parapet"], "description": "Sloping on all sides, upright at the narrow ends, or low behind a parapet."},
+        "pitch": {"type": "number", "minimum": 15, "maximum": 50, "description": "Degrees. Lowered on deep buildings so that the roof stays below 7.5 m."},
+        "tiles": {"enum": ["round", "flat"], "description": "Half-round clay (Dutch period) or interlocking (British period)."},
+        "overhang": {"type": "number", "minimum": 0, "maximum": 1.2, "description": "Eaves beyond the wall, in metres."},
+        "vents": {"type": "integer", "minimum": 0, "maximum": 5, "description": "Louvred ventilators on the ridge."}
+      }
+    },
+    "gable": {"enum": ["none", "plain", "scrolled", "bell", "stepped"], "description": "Shaped gable on the entrance front: the whole end if that is where the ridge ends, else a smaller one in the middle."},
+    "parapet": {
+      "type": "object", "additionalProperties": false, "description": "Only with roof.shape parapet.",
+      "properties": {
+        "kind": {"enum": ["balustrade", "solid"], "description": "Turned balusters, or a wall."},
+        "urns": {"type": "boolean", "description": "Urns on the piers of the entrance front."},
+        "panel": {"type": "boolean", "description": "Raised panel with a wreath above the entrance."}
+      }
+    },
+    "tower": {"enum": ["none", "cupola", "clock"], "description": "Open belfry on the roof, or the same on a square clock tower."},
+    "lamps": {"type": "boolean", "description": "Lanterns beside the main door."},
+    "place": {
+      "type": "object", "additionalProperties": false, "required": ["lat", "lon", "bearing"],
+      "description": "Where it stands. Copied into the model's metadata; the model itself always faces +Z with its origin in the middle of the plot.",
+      "properties": {
+        "lat": {"type": "number", "minimum": -90, "maximum": 90, "description": "WGS84, middle of the plot."},
+        "lon": {"type": "number", "minimum": -180, "maximum": 180, "description": "WGS84, middle of the plot."},
+        "bearing": {"type": "number", "minimum": 0, "exclusiveMaximum": 360, "description": "Compass direction the entrance faces, in degrees."}
+      }
+    }
+  }
+}

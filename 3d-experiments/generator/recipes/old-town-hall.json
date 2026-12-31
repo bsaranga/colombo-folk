@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "name": "old-town-hall",
+  "type": "civic",
+  "plan": {
+    "outline": [[-32.05, -14.59], [31.32, -16.1], [31.81, 4.67], [5.14, 5.31], [5.38, 15.23], [-6.37, 15.51], [-6.59, 5.98], [-31.54, 6.58]],
+    "front": 4,
+    "source": "osm:w1164774105"
+  },
+  "place": {
+    "lat": 6.9387454,
+    "lon": 79.8540822,
+    "bearing": 1.4
+  },
+  "style": "british",
+  "height": {
+    "floors": 2
+  },
+  "portico": {
+    "columns": 4,
+    "floors": 2,
+    "depth": 3
+  },
+  "verandah": {
+    "kind": "arcade",
+    "sides": [
+      "front"
+    ],
+    "floors": 2
+  }
+}

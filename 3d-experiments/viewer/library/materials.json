@@ -1,0 +1,5 @@
+{
+  "textured": ["plaster", "plaster-jointed", "plaster-worn", "brick", "stone", "roof-round", "roof-flat", "floor-checker", "floor-tile", "kit", "trim"],
+  "cutouts": {"trim-open": "trim"},
+  "stains": ["plaster-fallen", "stain-run", "stain-damp"]
+}

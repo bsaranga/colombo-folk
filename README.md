@@ -25,7 +25,11 @@ the map: real Colombo geography drawn as a city-builder board seen from above at
 - **REST as Roy Fielding intended it**, or at least we strive for it. See
   [his dissertation](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm).
 - **Boring technology, pushed hard.** We want to see how far it can take us before we
-  really need, dare we say it, a virtual DOM, client-side state management and/or something three.js.
+  really need, dare we say it, a virtual DOM or client-side state management.
+- **three.js is the one exception.** The game is moving from the 2D map to full 3D, and
+  three.js will draw it in the browser. Generating 3D models costs less than generating
+  many pictures of each building, and a 3D city has far more wow. The current map stays 2D
+  until then. Work on the buildings is in `3d-experiments/`.
 
 [`docs/architecture.md`](docs/architecture.md) shows what this means in the code.
 
