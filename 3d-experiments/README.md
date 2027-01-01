@@ -11,6 +11,7 @@ Colonial buildings for the 3D game, generated from a plot outline and a few choi
 | [library/references/](library/references/README.md) | 45 photographs of real buildings, by element, with what to take from each |
 | [library/textures/](library/textures/README.md) | Free (CC0) textures and the script that fetches them |
 | [library/models/](library/models/README.md) | Free (CC0) street things: lamps, carts, casks, plants, each for three distances |
+| [library/plants/](library/plants/README.md) | Trees and undergrowth, for near and far |
 | `library/sky.py` | Makes the sky that lights everything, from a free (CC0) photograph |
 | [viewer/](viewer/) | Shows the results in three.js, as the game will |
 

@@ -1,7 +1,7 @@
 # Colombo Folk
 
 A persistent multiplayer GPS city game set in Colombo, Sri Lanka. So far it has
-the city in 3D: real streets, water and plots, with colonial buildings in four districts and sixteen landmarks.
+the city in 3D: real streets, water, hills and plots, with colonial buildings in four districts, sixteen landmarks and 300,000 trees.
 
 | Document | What it covers |
 |---|---|
@@ -9,6 +9,7 @@ the city in 3D: real streets, water and plots, with colonial buildings in four d
 | [`docs/world.md`](docs/world.md) | The period, the feel of each district, the landmarks and what comes next |
 | [`docs/architecture.md`](docs/architecture.md) | How the app is put together, and how to add a feature |
 | [`docs/map.md`](docs/map.md) | The ground, its coordinates and colours, and the studio's flat map |
+| [`docs/terrain.md`](docs/terrain.md) | The land in 3D: hills, streets, water and trees |
 | [`docs/land.md`](docs/land.md) | The studio: naming districts and dividing the land into plots and parcels |
 | [`docs/density.md`](docs/density.md) | The studio: hotspots, where the first buildings go |
 | [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
@@ -55,18 +56,20 @@ dotnet watch --project web       # http://localhost:5090
 dotnet test ColomboFolk.slnx
 python3 scripts/test_land.py           # plots and parcels
 python3 scripts/test_city.py           # what stands where in the 3D city
+python3 scripts/test_terrain.py        # its hills, streets and trees
 ```
 
 ## Make the city
 
-The last two steps are needed once after cloning, because the 3D city (410 MB) and the plots and parcels are not in git. The
+The last two steps are needed once after cloning, because the 3D city (430 MB) and the plots and parcels are not in git. The
 others only when the region, the OpenStreetMap data or the drawing changes. Needs
-`osmium-tool` (`brew install osmium-tool`) and `pip install shapely numpy jsonschema`.
+`osmium-tool` (`brew install osmium-tool`) and `pip install shapely numpy scipy pillow jsonschema`.
 
 ```bash
 scripts/download-osm.sh              # once: Geofabrik Sri Lanka extract, ~145 MB
 scripts/clip-region.sh               # cut it down to the region
 python3 scripts/extract-features.py  # sort it into data/region/features/*.geojson
+python3 scripts/extract-relief.py    # heights, from Copernicus: data/region/relief.png
 python3 scripts/generate-map.py      # web/Data/world.json, and the studio's flat map in web/wwwroot/map/
 python3 scripts/generate-land.py     # plots and parcels for the studio: web/Data/land.json
 python3 scripts/generate-city.py     # the 3D city, built on those plots: web/wwwroot/city/ and web/Data/city.json

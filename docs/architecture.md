@@ -45,7 +45,8 @@ still work, but there is no city to see.
 `scripts/generate-city.py` makes it: real streets and water, [landmarks modelled by hand](../3d-experiments/landmarks/README.md),
 and generated buildings on the plots between the streets. Today's buildings are not used. `scripts/seeds.py` decides
 what stands where, from the districts, plots and hotspots of the studio ([density.md](density.md)).
-`python3 scripts/test_city.py` checks the plan.
+The land follows from that: cobbles where buildings crowd together, dirt tracks between trees where they do not ([terrain.md](terrain.md)).
+`python3 scripts/test_city.py` and `test_terrain.py` check the plan.
 
 These rules keep three.js a renderer and the server in charge. So far only the landmarks and the buildings in `web/Data/buildings.json` are links. The generated
 buildings are scenery, and nothing changes while you look.
@@ -78,8 +79,10 @@ buildings are scenery, and nothing changes while you look.
 
   | | Square | Shown |
   |---|---|---|
-  | Ground, streets and trees | 1 km | around the middle of the view, over a simple drawing of the whole region |
-  | Buildings as bare walls and roofs | 1 km | the same |
+  | The land and its streets | 1 km | the whole region at once with little detail; in detail near the camera |
+  | Trees | 1 km | around the middle of the view; models near the camera, flat cards farther away |
+  | Undergrowth | 1 km | near the camera |
+  | Buildings as bare walls and roofs | 1 km | around the middle of the view |
   | Buildings with windows and doors | 250 m | near the camera, in place of the bare ones; let go of when it leaves |
 
   A landmark has a simple model, and a detailed one that is fetched when the camera comes close.
@@ -95,7 +98,7 @@ web/City/        what the page of the 3D city needs
 web/Studio/      districts, plots and parcels (land.md), hotspots (density.md); development only
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
-web/wwwroot/js/  main.js, components/ (web components), three/ (r188), htmx 4.0.2, and studio/ for its flat map
+web/wwwroot/js/  main.js, components/ (web components), city/ (land and plants of the 3D city), three/ (r188), htmx 4.0.2, and studio/ for its flat map
 ```
 
 - **View models decide, templates display.** Links and wording come from C#.

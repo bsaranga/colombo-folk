@@ -19,5 +19,14 @@
   "floor-checker": {"from": "ambientcg:Tiles074", "size": 2.1, "tint": "8a8279", "rough": [0.22, 0.5], "deep": 0.004, "joints": [6, 6, 0.006, 0], "use": "black and white verandah floors"},
   "floor-tile":    {"from": "ambientcg:Tiles139", "size": 2.0, "tint": "9c6a4c", "relief": 3, "deep": 0.008, "joints": [6, 6, 0.014, 0], "use": "plain clay floor tiles"},
   "stain-run":     {"from": "ambientcg:Leaking001", "size": 2.0, "alpha": true, "use": "rain stains below ledges"},
-  "stain-damp":    {"from": "ambientcg:Leaking008", "size": 2.0, "alpha": true, "use": "damp and moss rising from the ground"}
+  "stain-damp":    {"from": "ambientcg:Leaking008", "size": 2.0, "alpha": true, "use": "damp and moss rising from the ground"},
+  "track":         {"from": "drawn:track", "size": 4.0, "alpha": true, "use": "a railway: two rails on wooden sleepers, 4 m wide with its ballast"},
+  "ground-cobble": {"from": "polyhaven:cobblestone_floor_04", "size": 3.0, "tint": "8d8373", "even": 0.6, "relief": 1.3, "ground": 0, "use": "streets where buildings stand close together"},
+  "ground-flags":  {"from": "polyhaven:precast_stone_paving", "size": 4.2, "tint": "a0947f", "even": 0.6, "ground": 1, "use": "footways beside cobbled streets, and quays"},
+  "ground-laterite": {"from": "polyhaven:red_laterite_soil_stones", "size": 5.0, "tint": "9d6444", "even": 0.5, "relief": 1.6, "ground": 2, "use": "dirt roads: the red earth of Ceylon"},
+  "ground-earth":  {"from": "polyhaven:dirt_floor", "size": 5.0, "tint": "a98e6b", "even": 0.6, "relief": 1.4, "ground": 3, "use": "trodden yards between buildings"},
+  "ground-grass":  {"from": "polyhaven:leafy_grass", "size": 4.0, "tint": "6a7a38", "even": 0.6, "ground": 4, "use": "grass"},
+  "ground-forest": {"from": "polyhaven:forrest_ground_01", "size": 5.0, "tint": "515a2c", "even": 0.6, "ground": 5, "use": "what grows and rots under trees"},
+  "ground-sand":   {"from": "polyhaven:coast_sand_01", "size": 7.0, "tint": "cdb68d", "even": 0.5, "ground": 6, "use": "beaches"},
+  "ground-gravel": {"from": "polyhaven:gravel_floor_02", "size": 3.0, "tint": "82786b", "even": 0.5, "ground": 7, "use": "railway yards"}
 }

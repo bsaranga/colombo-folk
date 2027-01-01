@@ -1,9 +1,9 @@
 # The map
 
 The ground of the game comes from real map data, which `scripts/generate-map.py` reads. It is
-drawn twice: in 3D for players (`scripts/generate-city.py`, [architecture.md](architecture.md#the-3d-city)),
-and as a flat map for the studio ([land.md](land.md), [density.md](density.md)). Coordinates, features, `Start` and the ground colours
-below are the same for both. The rest is about the flat map.
+drawn twice: in 3D for players (`scripts/generate-city.py`, [terrain.md](terrain.md)),
+and as a flat map for the studio ([land.md](land.md), [density.md](density.md)). Coordinates, features and `Start`
+below are the same for both. The rest, colours included, is about the flat map.
 
 It is seen from straight above, north up, in three layers moved by the same camera:
 

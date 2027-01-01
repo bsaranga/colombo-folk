@@ -21,3 +21,6 @@ data/slots/work/
 
 # Keys
 .env
+
+# elevation tiles, downloaded by scripts/extract-relief.py
+data/relief/

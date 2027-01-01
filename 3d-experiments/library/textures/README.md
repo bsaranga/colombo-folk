@@ -1,6 +1,6 @@
 # Textures
 
-21 materials made from 17 free textures by [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com). All are CC0: free for any use, no credit needed.
+Materials for buildings, and eight kinds of ground, made from free textures by [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com). All are CC0: free for any use, no credit needed.
 
 `textures.json` lists them: where each comes from, its real size in metres, and what it is for.
 
@@ -20,6 +20,12 @@ Each material has three pictures, for physically based rendering (PBR):
 | `_orm.webp` | red: occlusion, green: roughness, blue: metal (always 0 here) |
 
 If the source has no occlusion, it is worked out from the height map.
+
+## The ground
+
+Entries with a `ground` number lie on top of each other in two pictures, `ground_base.webp` (colour) and
+`ground_relief.avif` (red and green: the normal, blue: height). The [city](../../../docs/terrain.md) blends them, and uses the
+height to let earth fill the joints between cobbles first. `track` is drawn by `prepare.py`.
 
 ## Add one
 

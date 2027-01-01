@@ -157,6 +157,14 @@ public class CityPageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task The_sources_of_the_map_are_credited()
+    {
+        var footer = Regex.Match(await _client.GetStringAsync("/"), "<footer>.*</footer>", RegexOptions.Singleline).Value;
+        Assert.Contains("OpenStreetMap</a> contributors", footer);
+        Assert.Contains("Produced using Copernicus WorldDEM-30 ©", footer);   // the words its licence asks for
+    }
+
+    [Fact]
     public async Task Players_do_not_load_the_studio() =>
         Assert.DoesNotMatch("(modulepreload|stylesheet)\" href=\"/(js/studio|css/map)", await _client.GetStringAsync("/"));
 }

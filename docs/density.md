@@ -40,6 +40,7 @@ For every plot, `scripts/seeds.py`:
 - Plots that are kept open stay empty. So does the ground of landmarks and station roofs.
 - The dice depend only on the parcel. The same settings give the same city, and making a hotspot stronger adds
   buildings without changing those that were there.
+- Streets, grass and trees follow: a stronger hotspot turns dirt tracks into cobbled streets ([terrain.md](terrain.md)).
 - The mix is in `data/blocks.json`. Change a weight there to get, say, more villas in Cinnamon Enclave.
 
 ## Files

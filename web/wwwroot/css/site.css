@@ -83,6 +83,9 @@ button:hover { background: #4b4440; }
 #layers input { accent-color: var(--accent); margin: 0; }
 
 footer { right: 12px; bottom: 12px; padding: 3px 8px; font-size: 0.68rem; color: var(--muted); }
+footer details { display: inline; }
+footer summary { display: inline; cursor: pointer; text-decoration: underline; }
+footer details[open]::details-content { display: block; max-width: 22rem; }
 
 .message { height: 100%; display: grid; place-content: center; gap: 8px; padding: 24px; }
 

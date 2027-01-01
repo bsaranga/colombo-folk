@@ -1,0 +1,143 @@
+{
+ "up": [
+  5,
+  22,
+  40,
+  60,
+  85
+ ],
+ "around": 8,
+ "frame": 0.0625,
+ "plants": {
+  "palm": {
+   "about": "Coconut palm, built by model.py.",
+   "height": 16.22,
+   "wide": 7.13,
+   "triangles": 548,
+   "was": 8437,
+   "far": {
+    "x": 0.0,
+    "y": 0.0,
+    "reach": 9.221,
+    "middle": [
+     0.0,
+     0.0,
+     8.111
+    ]
+   }
+  },
+  "rain-tree": {
+   "about": "Broad shade tree, for avenues and parks.",
+   "height": 14.74,
+   "wide": 16.95,
+   "triangles": 596,
+   "was": 1845603,
+   "far": {
+    "x": 0.5,
+    "y": 0.0,
+    "reach": 10.723,
+    "middle": [
+     0.21,
+     0.508,
+     7.371
+    ]
+   }
+  },
+  "mango": {
+   "about": "Dense round fruit tree.",
+   "height": 10.13,
+   "wide": 10.76,
+   "triangles": 539,
+   "was": 322050,
+   "far": {
+    "x": 0.0,
+    "y": 0.3125,
+    "reach": 9.03,
+    "middle": [
+     0.05,
+     -4.328,
+     5.065
+    ]
+   }
+  },
+  "slender-tree": {
+   "about": "Slim tree with a high crown.",
+   "height": 10.52,
+   "wide": 8.94,
+   "triangles": 380,
+   "was": 495533,
+   "far": {
+    "x": 0.5,
+    "y": 0.3125,
+    "reach": 6.961,
+    "middle": [
+     0.454,
+     -0.705,
+     5.261
+    ]
+   }
+  },
+  "banana": {
+   "about": "Three banana plants, built by model.py.",
+   "height": 4.43,
+   "wide": 3.81,
+   "triangles": 414,
+   "was": 5616,
+   "far": {
+    "x": 0.0,
+    "y": 0.625,
+    "reach": 2.731,
+    "middle": [
+     0.071,
+     0.515,
+     2.216
+    ]
+   }
+  },
+  "bush": {
+   "about": "Dense bush, as high as a man.",
+   "height": 2.56,
+   "wide": 2.52,
+   "triangles": 8,
+   "was": 90545,
+   "far": {
+    "x": 0.5,
+    "y": 0.625,
+    "reach": 1.781,
+    "middle": [
+     0.564,
+     0.255,
+     1.28
+    ]
+   }
+  },
+  "shrub": {
+   "about": "Loose leafy shrub.",
+   "height": 1.49,
+   "wide": 1.79,
+   "triangles": 8,
+   "was": 13659
+  },
+  "fern": {
+   "about": "Fern.",
+   "height": 0.67,
+   "wide": 2.23,
+   "triangles": 8,
+   "was": 5448
+  },
+  "broad-leaf": {
+   "about": "Big-leaved plant, like wild taro.",
+   "height": 0.46,
+   "wide": 2.52,
+   "triangles": 8,
+   "was": 3210
+  },
+  "tall-grass": {
+   "about": "Tuft of long grass.",
+   "height": 0.83,
+   "wide": 2.52,
+   "triangles": 8,
+   "was": 21921
+  }
+ }
+}

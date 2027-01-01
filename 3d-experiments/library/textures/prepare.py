@@ -170,9 +170,47 @@ def glazing(size):
     return base, upright(slope), np.dstack([1 - .25 * bar(v, 1, .05), .1 + .05 * pane + .4 * thick, np.zeros((PX, PX))])
 
 
+def track(size):
+    """A railway that runs upwards in the picture, drawn here: rails, sleepers, and ballast that thins out at the sides."""
+    dice = np.random.default_rng(3)
+    v, u = np.mgrid[0:PX, 0:PX] / PX * size
+    x = u - size / 2
+    band = lambda t, half, soft=.012: np.clip((half - np.abs(t)) / soft + .5, 0, 1)
+    grain = gaussian_filter(dice.normal(size=(PX, PX)), 3, mode="wrap")
+    grain /= grain.std()
+    step = (v % .8) - .4                                   # a sleeper every 80 cm
+    sleeper = band(x + .03 * np.sin(np.floor(v / .8) * 2.1), 1.2) * band(step, .13)
+    rail = np.maximum(band(x - .84, .045), band(x + .84, .045))                # broad gauge, 1676 mm
+    wear = .8 + .25 * dice.random(int(size / .8) + 1)[(v // .8).astype(int)] + .06 * grain
+    base = np.float32([.42, .37, .31]) * (1 + .16 * grain)[..., None]
+    base = base * (1 - sleeper)[..., None] + (np.float32([.25, .18, .13]) * wear[..., None]) * sleeper[..., None]
+    base = base * (1 - rail)[..., None] + np.float32([.40, .33, .29]) * rail[..., None]
+    high = .5 * sleeper + 1.2 * rail + .22 * grain
+    down, across = np.gradient(gaussian_filter(high, 1.2, mode="wrap"))
+    shade = np.clip(1 - .5 * np.clip(blur(high, 9) - high, 0, 1), 0, 1)
+    alpha = np.maximum(np.clip((1.75 + .14 * grain - np.abs(x)) / .25, 0, 1), sleeper)
+    return np.dstack([base, alpha]), upright(np.dstack([-across, down]).astype(np.float32) * 2.5), np.dstack([shade, .95 - .45 * rail, np.zeros((PX, PX))])
+
+
+def ground(library):
+    """All kinds of ground under each other in two pictures, for the shader that mixes them:
+    ground_base: colour; ground_relief: red and green lean to the right and upwards, blue is the height."""
+    kinds = sorted((n for n in library if "ground" in library[n]), key=lambda n: library[n]["ground"])
+    base, relief = [], []
+    for name in kinds:
+        base.append(Image.open(READY / f"{name}_base.png").convert("RGB").resize((WEB_PX, WEB_PX), Image.LANCZOS))
+        height = pixels(download(library[name]["from"])["height"], "L")
+        low, high = np.percentile(height, (2, 98))
+        height = np.asarray(Image.fromarray(np.clip((height - low) / (high - low), 0, 1)).resize((WEB_PX, WEB_PX), Image.BOX))
+        relief.append(np.dstack([shrink(pixels(READY / f"{name}_normal.png"))[..., :2], height]))
+    Image.fromarray(np.vstack([np.asarray(b) for b in base])).save(WEB / "ground_base.webp", quality=86, method=6)
+    Image.fromarray((np.vstack(relief) * 255 + .5).astype(np.uint8)).save(WEB / "ground_relief.avif", quality=82, subsampling="4:4:4", speed=4)
+    return {"sizes": [library[n]["size"] for n in kinds], "kinds": [n.removeprefix("ground-") for n in kinds]}
+
+
 def prepare(name, how):
-    if how["from"] == "drawn:glazing":
-        return write(name, how, *glazing(how["size"]))
+    if how["from"].startswith("drawn:"):
+        return write(name, how, *{"glazing": glazing, "track": track}[how["from"][6:]](how["size"]))
     maps = download(how["from"])
     colour, height = linear(pixels(maps["color"])), pixels(maps["height"], "L")
     if "even" in how:                                     # no blotches that would show the repeat
@@ -217,7 +255,7 @@ def write(name, how, base, normal, orm):
     for kind, data in (("base", base), ("normal", normal), ("orm", orm)):
         image = Image.fromarray((np.clip(data, 0, 1) * 255 + .5).astype(np.uint8))
         image.save(READY / f"{name}_{kind}.png")
-        if how.get("baked"):
+        if how.get("baked") or "ground" in how:
             continue
         if kind == "normal":
             Image.fromarray((shrink(data) * 255 + .5).astype(np.uint8)).save(WEB / f"{name}_normal.avif", quality=88, subsampling="4:4:4", speed=4)
@@ -230,10 +268,10 @@ if __name__ == "__main__":
     library = json.loads((HERE / "textures.json").read_text())
     for folder in (SOURCE, READY, WEB):
         folder.mkdir(parents=True, exist_ok=True)
-    wanted = sys.argv[1:] or [n for n in library if not (READY / f"{n}_orm.png").exists() or not (library[n].get("baked") or (WEB / f"{n}_orm.webp").exists())]
+    wanted = sys.argv[1:] or [n for n in library if not (READY / f"{n}_orm.png").exists() or not (library[n].get("baked") or "ground" in library[n] or (WEB / f"{n}_orm.webp").exists())]
     with ThreadPoolExecutor(4) as pool:
         for done in pool.map(lambda n: prepare(n, library[n]), wanted):
             print(done)
-    known = {n: {k: t[k] for k in ("size", "use")} for n, t in library.items() if not t.get("baked")}
+    known = {n: {k: t[k] for k in ("size", "use")} for n, t in library.items() if not t.get("baked") and "ground" not in t}
     laid_on = [n for n in known if library[n].get("alpha") or library[n].get("fallen")]
-    (WEB / "materials.json").write_text(json.dumps({"surfaces": {n: t for n, t in known.items() if n not in laid_on}, "stains": {n: known[n] for n in laid_on}, "cutouts": {"trim-open": "trim", "props-open": "props"}}, indent=1) + "\n")
+    (WEB / "materials.json").write_text(json.dumps({"surfaces": {n: t for n, t in known.items() if n not in laid_on}, "stains": {n: known[n] for n in laid_on}, "cutouts": {"trim-open": "trim", "props-open": "props"}, "ground": ground(library)}, indent=1) + "\n")

@@ -77,10 +77,36 @@
   "stain-damp": {
    "size": 2.0,
    "use": "damp and moss rising from the ground"
+  },
+  "track": {
+   "size": 4.0,
+   "use": "a railway: two rails on wooden sleepers, 4 m wide with its ballast"
   }
  },
  "cutouts": {
   "trim-open": "trim",
   "props-open": "props"
+ },
+ "ground": {
+  "sizes": [
+   3.0,
+   4.2,
+   5.0,
+   5.0,
+   4.0,
+   5.0,
+   7.0,
+   3.0
+  ],
+  "kinds": [
+   "cobble",
+   "flags",
+   "laterite",
+   "earth",
+   "grass",
+   "forest",
+   "sand",
+   "gravel"
+  ]
  }
 }

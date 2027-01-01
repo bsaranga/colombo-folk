@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ColomboFolk.Buildings;
 using ColomboFolk.Rendering;
 using ColomboFolk.World;
@@ -10,16 +11,26 @@ namespace ColomboFolk.City;
 public sealed record CityMaterial(string Pictures, string Kind);
 
 /// <summary>A building modelled by hand, in two levels of detail. Faces is the compass direction of its
-/// front, Top its height and Radius how far it reaches, in metres. Href is the place it belongs to.</summary>
-public sealed record CityLandmark(string Name, string Href, double East, double North, double Faces, double Top, double Radius);
+/// front, Top its height, Radius how far it reaches and Up how high its ground is, in metres. Href is the place it belongs to.</summary>
+public sealed record CityLandmark(string Name, string Href, double East, double North, double Faces, double Top, double Radius, double Up = 0);
+
+/// <summary>Made by 3d-experiments/library/plants/make.py: Kinds are in the order of the numbers in the files of plants.</summary>
+public sealed record CityPlants(IReadOnlyList<double> Up, double Frame, [property: JsonPropertyName("plants")] IReadOnlyDictionary<string, JsonElement> Kinds);
+
+/// <summary>How many points the grid of heights has on a side, and how many metres are between them.</summary>
+public sealed record CityHeights(double Step, int Count);
 
 /// <summary>The 3D city as made by scripts/generate-city.py. Tiles are squares of buildings; Masses, the same
 /// buildings as bare shapes, and Ground are in larger squares, a Block wide. All are "column-row", counted
-/// from West and South, which are metres from the map origin. Edge is how far the middle of the
+/// from West and South, which are metres from the map origin. Water, Things (railways and bridges), Trees and Under
+/// (undergrowth) are the squares of ground that have some. Layers is how many metres each picture of the ground covers,
+/// and Plants what the browser has to know about them. Edge is how far the middle of the
 /// view may go: the corners of a shape without dents, anticlockwise.</summary>
 public sealed record CityMap(
     double Tile, double Block, double West, double South, IReadOnlyList<double[]> Edge, int Buildings,
     IReadOnlyList<string> Tiles, IReadOnlyList<string> Masses, IReadOnlyList<string> Ground,
+    IReadOnlyList<string> Water, IReadOnlyList<string> Things, IReadOnlyList<string> Trees, IReadOnlyList<string> Under,
+    CityHeights Heights, IReadOnlyList<double> Layers, CityPlants Plants,
     IReadOnlyList<CityLandmark> Landmarks, IReadOnlyDictionary<string, CityMaterial> Materials)
 {
     public static CityMap Load(string path) =>
@@ -39,14 +50,34 @@ public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlac
         var scene = city is null ? null : new
         {
             city.Tile, city.Block, city.West, city.South, city.Edge, city.Buildings,
-            Whole = assets.Url("/city/ground.glb"),
             Sky = assets.Url("/city/library/sky.hdr"),
             Tiles = Files("tiles", city.Tiles),
             Masses = Files("masses", city.Masses),
-            Ground = Files("ground", city.Ground),
+            Things = Files("ground", city.Things),
+            Land = new
+            {
+                city.Block, city.West, city.South, city.Heights, city.Layers,
+                HeightsFile = assets.Url("/city/heights.bin"),
+                Rim = assets.Url("/city/ground/edge.glb"),
+                Kinds = assets.Url("/city/library/ground_base.webp"),
+                Reliefs = assets.Url("/city/library/ground_relief.avif"),
+                Whole = new { Streets = assets.Url("/city/ground/whole-streets.webp"), Water = assets.Url("/city/ground/whole-water.webp"), Cover = assets.Url("/city/ground/whole-cover.webp") },
+                Ground = city.Ground.ToDictionary(n => n, n => new { Streets = assets.Url($"/city/ground/{n}-streets.webp"), Cover = assets.Url($"/city/ground/{n}-cover.webp") }),
+                Water = Files("ground", city.Water, "-water.webp"),
+            },
+            Plants = new
+            {
+                city.Plants.Up, city.Plants.Frame, city.Plants.Kinds,
+                Models = assets.Url("/city/library/plants.glb"),
+                Near = assets.Url("/city/library/plants_near.webp"),
+                Far = assets.Url("/city/library/plants_far.webp"),
+                Normals = assets.Url("/city/library/plants_far_normal.webp"),
+                Trees = Files("plants", city.Trees, "-trees.bin"),
+                Under = Files("plants", city.Under, "-under.bin"),
+            },
             Landmarks = city.Landmarks.Select(l => new
             {
-                l.East, l.North, l.Faces, l.Radius,
+                l.East, l.North, l.Up, l.Faces, l.Radius,
                 Near = assets.Url($"/city/landmarks/{l.Name}-near.glb"),
                 Far = assets.Url($"/city/landmarks/{l.Name}-far.glb"),
             }),
@@ -66,7 +97,8 @@ public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlac
                 .Concat(buildings.All.Select(b => Place(Link.To(b), world.Projection.ToGround(b.Lat, b.Lon), 50)))],
             studio, panelView, panel);
 
-        Dictionary<string, string> Files(string folder, IReadOnlyList<string> names) => names.ToDictionary(n => n, n => assets.Url($"/city/{folder}/{n}.glb"));
+        Dictionary<string, string> Files(string folder, IReadOnlyList<string> names, string ending = ".glb") =>
+            names.ToDictionary(n => n, n => assets.Url($"/city/{folder}/{n}{ending}"));
 
         CityPlace Place(Link link, Ground ground, double radius) =>
             new(link.Text, link.Href, Numbers(ground.East, ground.North, tops.GetValueOrDefault(link.Href, 12), radius), link.Href == path);
