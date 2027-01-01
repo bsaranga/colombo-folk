@@ -1,16 +1,13 @@
-/* WGS84 <-> world coordinates. Same constants as scripts/geo_transform.py.
+/* WGS84 <-> world coordinates, which are metres east and south of the map origin. Same
+   formulas as scripts/geo_transform.py.
 
-   const p = createProjection(originE, originN, turned);   // turned: seen from the larboard side
+   const p = createProjection(originE, originN);
    p.toWorld(lat, lon)  -> { x, y }       where to draw something
    p.toWgs84(x, y)      -> { lat, lon }   what a map position means
    p.ground                               the same by way of metres on the ground, for measuring
 */
-export function createProjection(originE, originN, turned = false) {
-  const TURN = turned ? -1 : 1;                  // half a turn of the city under the same camera
+export function createProjection(originE, originN) {
   const RAD = Math.PI / 180;
-  const CAMERA = 45;                             // degrees above the horizon
-  const ACROSS = Math.sqrt(0.75);
-  const UP = ACROSS * Math.sin(CAMERA * RAD);
 
   // WGS84 ellipsoid and UTM zone 44N (EPSG:32644)
   const A = 6378137;
@@ -65,15 +62,14 @@ export function createProjection(originE, originN, turned = false) {
   }
 
   const ground = {
-    /** Metres from the map origin, east and north, whichever side the map is seen from. */
-    fromWorld: (x, y) => ({ e: (TURN * (x / ACROSS - y / UP)) / 2, n: (TURN * (-x / ACROSS - y / UP)) / 2 }),
-    toWorld: ({ e, n }) => ({ x: TURN * (e - n) * ACROSS, y: -TURN * (e + n) * UP }),
+    /** Metres from the map origin, east and north. */
+    fromWorld: (x, y) => ({ e: x, n: -y }),
+    toWorld: ({ e, n }) => ({ x: e, y: -n }),
     fromWgs84(lat, lon) { const utm = toUtm(lat, lon); return { e: utm.e - originE, n: utm.n - originN }; },
     toWgs84: ({ e, n }) => fromUtm(e + originE, n + originN),
   };
   return {
     ground,
-    rise: Math.sqrt(1.5) * Math.cos(CAMERA * RAD),   // how far up one metre of height is drawn
     toWorld: (lat, lon) => ground.toWorld(ground.fromWgs84(lat, lon)),
     toWgs84: (x, y) => ground.toWgs84(ground.fromWorld(x, y)),
   };

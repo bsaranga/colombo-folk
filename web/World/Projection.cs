@@ -1,22 +1,7 @@
 namespace ColomboFolk.World;
 
-public readonly record struct Ground(double East, double North)
-{
-    /// <summary>How far one metre of ground reaches across and up the map, from a camera
-    /// looking down at 45 degrees. Same constants as scripts/geo_transform.py.</summary>
-    public static readonly double Across = Math.Sqrt(0.75), Up = Across * Math.Sin(Math.PI / 4);
-
-    /// <summary>How far up the map one metre of height is drawn.</summary>
-    public static readonly double Rise = Math.Sqrt(1.5) * Math.Cos(Math.PI / 4);
-
-    /// <summary>The same point with the city turned so that this side faces the viewer.</summary>
-    public Ground From(Side side) => side is Side.Larboard ? new(-East, -North) : this;
-
-    /// <summary>Metres on the ground to map units, Y pointing down. For the larboard side,
-    /// turn the point first: <c>point.From(side).ToWorld()</c>.</summary>
-    public (double X, double Y) ToWorld() =>
-        ((East - North) * Across, -(East + North) * Up);
-}
+/// <summary>A point in metres east and north of the map origin.</summary>
+public readonly record struct Ground(double East, double North);
 
 /// <summary>GPS position to metres from the map origin (UTM zone 44N). The same formulas
 /// as scripts/geo_transform.py and wwwroot/js/studio/projection.js: change all three together.</summary>

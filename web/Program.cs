@@ -24,21 +24,16 @@ builder.Services.AddOptions<ZoomLimits>()
     .ValidateOnStart();
 builder.Services.AddSingleton<Assets>();
 builder.Services.AddSingleton<ViewRenderer>();
-builder.Services.AddSingleton(services =>
-{
-    var env = services.GetRequiredService<IWebHostEnvironment>();
-    return WorldMap.Load(Path.Combine(env.ContentRootPath, "Data", "world.json"));
-});
-builder.Services.AddSingleton<CatalogSource>();
-builder.Services.AddTransient(services => services.GetRequiredService<CatalogSource>().Current);
-var city = Path.Combine(builder.Environment.ContentRootPath, "Data", "city.json");
+var data = Path.Combine(builder.Environment.ContentRootPath, "Data");       // a broken file stops the app here
+builder.Services.AddSingleton(WorldMap.Load(Path.Combine(data, "world.json")));
+builder.Services.AddSingleton(BuildingCatalog.Load(Path.Combine(data, "buildings.json")));
+var city = Path.Combine(data, "city.json");
 if (File.Exists(city)) builder.Services.AddSingleton(CityMap.Load(city));   // made by scripts/generate-city.py, not in git
 if (builder.Environment.IsDevelopment()) builder.Services.AddStudio();
 builder.Services.AddResponseCompression(options =>       // the last one is what .glb models are sent as
     options.MimeTypes = [.. ResponseCompressionDefaults.MimeTypes, "application/octet-stream"]);
 
 var app = builder.Build();
-_ = app.Services.GetRequiredService<CatalogSource>().Current;   // a broken file stops the app here
 
 if (!app.Environment.IsDevelopment())
 {
@@ -50,11 +45,7 @@ app.UsePermanentAssetCaching();
 app.MapStaticAssets();
 
 app.MapWorld();
-if (app.Environment.IsDevelopment())
-{
-    app.MapSides();
-    app.MapStudio();
-}
+if (app.Environment.IsDevelopment()) app.MapStudio();
 
 app.Map("/error", () => Page.View("errors/500", title: "Something went wrong", statusCode: 500));
 app.MapFallback(() => Page.View("errors/404", title: "Not found", statusCode: 404));

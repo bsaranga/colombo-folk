@@ -1,0 +1,41 @@
+<section class="studio">
+  {% include 'studio/land/close' %}
+  <h2>{{ panel.Heading }}</h2>
+  <p><a href="/studio/land" hx-get="/studio/land">All districts</a></p>
+  {% if panel.Facts != "" %}<p>{{ panel.Facts }}</p>{% endif %}
+  {% if panel.Suburbs.size > 0 %}<details class="suburbs"><summary>{{ panel.Suburbs.size }} suburbs, and what they are known for</summary>
+    <dl>{% for s in panel.Suburbs %}<dt>{{ s.Name }}</dt><dd>{{ s.KnownFor }}</dd>{% endfor %}</dl>
+  </details>{% endif %}
+  {% if panel.Problems.size > 0 %}<ul class="problem" role="alert">{% for p in panel.Problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  {% if panel.Suggested.size > 0 %}<details{% if panel.Form.Corners == "" %} open{% endif %}><summary>Start from a boundary on the map</summary>
+    <p class="choices">{% for s in panel.Suggested %}<a href="{{ s.Href }}" hx-get="{{ s.Href }}">{{ s.Text }}</a> {% endfor %}</p>
+  </details>{% endif %}
+  <form method="post" action="{{ panel.Action }}" novalidate {% include 'studio/land/whole' %} hx-post="{{ panel.Action }}" hx-disable="find fieldset" hx-status:422="target:city-map select:city-map swap:outerHTML push:false">
+    <fieldset>
+      <label>Name <input name="name" value="{{ panel.Form.Name }}" maxlength="60" autocomplete="off"></label>
+      <label>How it should feel <textarea name="about" rows="5" placeholder="Crowded: awnings, signs, a trade for each street">{{ panel.Form.About }}</textarea></label>
+      <district-outline{% if panel.Href == "" %} new{% endif %}>
+        <input type="hidden" name="corners" value="{{ panel.Form.Corners }}">
+        <p class="quiet" data-help role="status"></p>
+        <p class="tools">
+          <button type="button" data-do="draw">Draw the line</button>
+          <button type="button" data-do="change">Change the line</button>
+        </p>
+      </district-outline>
+      <p class="tools"><button name="then" value="save">Save</button></p>
+      <p class="pair">
+        <label>Parcel width, metres <input name="front" type="number" min="4" max="100" step="any" value="{{ panel.Form.Front }}"></label>
+        <label>Parcel depth, metres <input name="depth" type="number" min="6" max="150" step="any" value="{{ panel.Form.Depth }}"></label>
+      </p>
+      <p class="tools">
+        <button name="then" value="divide" class="main">{% if panel.Divided %}Divide again{% else %}Divide into parcels{% endif %}</button>
+        {% if panel.Divided %}<button name="then" value="again">Another way</button>
+        <button name="then" value="clear">Clear parcels</button>{% endif %}
+      </p>
+      <p class="quiet">Shophouses are about 7 × 25, offices 20 × 32, villas with gardens 32 × 45.</p>
+    </fieldset>
+  </form>
+  {% if panel.Href != "" %}<form method="post" action="{{ panel.Href }}/delete" {% include 'studio/land/whole' %} hx-post="{{ panel.Href }}/delete" hx-confirm="Delete this district? Its plots stay, its parcels go." hx-push-url="/studio/land">
+    <button class="danger">Delete district</button>
+  </form>{% endif %}
+</section>

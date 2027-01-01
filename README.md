@@ -6,9 +6,10 @@ the city in 3D: real streets, water and plots, with colonial buildings in Fort a
 | Document | What it covers |
 |---|---|
 | [`specifications/spec.md`](specifications/spec.md) | The whole game |
+| [`docs/world.md`](docs/world.md) | The period, the feel of each district, the landmarks and what comes next |
 | [`docs/architecture.md`](docs/architecture.md) | How the app is put together, and how to add a feature |
-| [`docs/map.md`](docs/map.md) | The ground, its coordinates and colours, and the flat map that the studio draws on |
-| [`docs/studio.md`](docs/studio.md) | Making buildings and landmarks: draw a slot, write a prompt, generate |
+| [`docs/map.md`](docs/map.md) | The ground, its coordinates and colours, and the studio's flat map |
+| [`docs/land.md`](docs/land.md) | The studio: naming districts and dividing the land into plots and parcels |
 | [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
 
 ## Architectural philosophy
@@ -41,8 +42,8 @@ The buildings come from the generator in `3d-experiments/`, landmarks from
 - **One distinct visual style.** Everything in the game must look as if it belongs to the
   same world. Style guides will come later.
 - **Generated assets must comply with our visual prompting guidelines**, whichever tool or
-  model makes them. Until the style guides are written, follow
-  [the artwork steps in `docs/map.md`](docs/map.md#artwork-rules).
+  model makes them. Until those are written, check assets against the period and the
+  districts in [`docs/world.md`](docs/world.md).
 
 ## Run it
 
@@ -51,12 +52,13 @@ Needs the .NET 10 SDK.
 ```bash
 dotnet watch --project web       # http://localhost:5090
 dotnet test ColomboFolk.slnx
-python3 tests/test_asset_agent.py      # the painting agent, without network or cost
+python3 scripts/test_land.py           # plots and parcels
+python3 scripts/test_city.py           # what stands where in the 3D city
 ```
 
 ## Make the city
 
-The last step is needed once after cloning, because the 3D city is not in git (110 MB). The
+The last two steps are needed once after cloning, because the 3D city (110 MB) and the plots and parcels are not in git. The
 others only when the region, the OpenStreetMap data or the drawing changes. Needs
 `osmium-tool` (`brew install osmium-tool`) and `pip install shapely numpy jsonschema`.
 
@@ -66,6 +68,7 @@ scripts/clip-region.sh               # cut it down to the region
 python3 scripts/extract-features.py  # sort it into data/region/features/*.geojson
 python3 scripts/generate-map.py      # web/Data/world.json, and the studio's flat map in web/wwwroot/map/
 python3 scripts/generate-city.py     # the 3D city: web/wwwroot/city/ and web/Data/city.json
+python3 scripts/generate-land.py     # plots and parcels for the studio: web/Data/land.json
 ```
 
 Restart the app afterwards: it reads `world.json` and `city.json` at startup. Colours, zoom limits and
@@ -90,7 +93,8 @@ web/                  the app (ASP.NET Core, Liquid templates, htmx)
 tests/                tests that run the app in memory
 scripts/              the offline map pipeline (Python)
 data/landmarks.json   names and texts of landmarks, by OpenStreetMap id
-data/slots/           what the studio was asked to paint, one Markdown file each
+data/districts.json   the districts, as decided in the studio
+data/suburbs.json     names of suburbs, and what they are known for
 data/region/          boundary, clipped extract, extracted layers
 data/osm/             country extract
 tools/region-select/  region picker (uses Leaflet; the app does not)

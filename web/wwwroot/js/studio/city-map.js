@@ -1,11 +1,11 @@
-/* <city-map>: the flat map that the studio draws on, and its camera. Pan, zoom, the start view and the coordinate readout. It knows
-   nothing about places, ownership or rules; clicking a landmark is an ordinary link,
-   to that place in the city.
+/* <city-map>: the flat map that the studio draws on, seen from straight above, and its camera.
+   Pan, zoom, the start view and the coordinate readout. It knows nothing about the land or the
+   rules; clicking a name is an ordinary link.
 
    screen = world * k + (x, y), where world units are metres and k is pixels per metre.
 
-   Attributes: side, "starboard" or "larboard"; bounds "x y width height" and start "x y width", in map units; closest, the
-   fewest map units across the screen; farthest, the share of the map on screen when zoomed
+   Attributes: bounds "x y width height" and start "x y width", in metres; closest, the
+   fewest metres across the screen; farthest, the share of the map on screen when zoomed
    all the way out; origin-e and origin-n, the UTM position of the map origin.
 
    For the parts inside it (map-part.js):
@@ -14,8 +14,7 @@
      tell(text)                          show a short message
      projection                          between the screen, the ground and GPS (projection.js)
      placed                              false until it is looking somewhere
-   When the server replaces the map to show the other side, the new one looks at the same
-   ground as the old one did.
+   When the server replaces the map, the new one looks at the same ground as the old one did.
    Events: "map:camera" on every drawn frame, detail.zoomed if the scale changed.
            "map:tap", a click on the map; detail.x and y in map units, detail.target. A part
            that uses the tap itself calls preventDefault: no link opens, no panel closes. */
@@ -25,10 +24,9 @@ const CLOSE_UP = 0.9;     // metres per pixel below which lane markings show
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export class CityMap extends HTMLElement {
-  static #left = null;   // where the last map on this page was looking, as seen from starboard
+  static #left = null;   // where the last map on this page was looking
   camera = { x: 0, y: 0, k: 1 };
   #stage; #readout; #start; #listening;
-  #turn = 1;
   #resumed = false;
   #frame = 0;
   #drawnK = 0;
@@ -42,8 +40,7 @@ export class CityMap extends HTMLElement {
     this.bounds = { x, y, w, h };
     const [startX, startY, startWidth] = numbers("start");
     this.#start = { x: startX, y: startY, width: startWidth };
-    this.projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"), this.getAttribute("side") === "larboard");
-    this.#turn = this.getAttribute("side") === "larboard" ? -1 : 1;
+    this.projection = createProjection(...numbers("origin-e"), ...numbers("origin-n"));
     this.#stage = this.querySelector("#stage");
     this.#readout = this.querySelector("#readout");
     this.#width = this.#stage.clientWidth;
@@ -53,7 +50,7 @@ export class CityMap extends HTMLElement {
     controls.hidden = false;
     const left = CityMap.#left;
     this.#resumed = left !== null;
-    if (left) this.lookAt(left.x * this.#turn, left.y * this.#turn, left.k);
+    if (left) this.lookAt(left.x, left.y, left.k);
     else this.goHome();
   }
 
@@ -127,12 +124,7 @@ export class CityMap extends HTMLElement {
       this.#stage.style.setProperty("--mpp", 1 / camera.k);
       this.#stage.toggleAttribute("data-near", 1 / camera.k < CLOSE_UP);
     }
-    // Half a turn of the ground is half a turn of the screen.
-    CityMap.#left = {
-      x: ((this.width / 2 - camera.x) / camera.k) * this.#turn,
-      y: ((this.height / 2 - camera.y) / camera.k) * this.#turn,
-      k: camera.k,
-    };
+    CityMap.#left = { x: (this.width / 2 - camera.x) / camera.k, y: (this.height / 2 - camera.y) / camera.k, k: camera.k };
     this.dispatchEvent(new CustomEvent("map:camera", { detail: { zoomed } }));
   }
 

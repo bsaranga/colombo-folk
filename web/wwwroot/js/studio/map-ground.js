@@ -77,8 +77,6 @@ export class MapGround extends MapPart {
     if (!group) {
       group = svgElement("g");
       group.dataset.z = z;
-      const lying = path.parentNode.getAttribute("transform");   // drawn flat on the ground
-      if (lying) group.setAttribute("transform", lying);
       level.depths.set(z, group);
       level.layer.insertBefore(group, [...level.layer.children].find((g) => +g.dataset.z > z) ?? null);
     }

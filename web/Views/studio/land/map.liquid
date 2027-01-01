@@ -1,0 +1,57 @@
+{% comment %} The land from straight above, north up. Opening something changes the panel; a change to the land fetches the whole map again, with the new parcels. {% endcomment %}
+<link rel="stylesheet" href="{{ '/css/ground.css' | asset }}">
+<link rel="stylesheet" href="{{ '/css/map.css' | asset }}">
+<script type="module" src="{{ '/js/studio/main.js' | asset }}"></script>
+<city-map bounds="{{ model.Bounds }}" start="{{ model.Start }}" closest="{{ model.Closest }}" farthest="{{ model.Farthest }}" origin-e="{{ model.OriginE }}" origin-n="{{ model.OriginN }}" hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
+  <main id="stage" aria-label="Map of the land of Colombo, north up">
+    <noscript><img src="{{ model.Overview }}" alt="Map of Colombo"></noscript>
+    <map-ground>
+      <script type="application/json">{{ model.Levels | raw }}</script>
+      <svg id="geography" class="ground" aria-hidden="true"><g></g></svg>
+    </map-ground>
+    {% if model.Plots != "" %}<land-plots src="{{ model.Plots }}" href="/studio/land/plots/" colours="{{ model.Colours }}"><canvas aria-hidden="true"></canvas></land-plots>{% endif %}
+    <map-world><svg id="game" viewBox="{{ model.Bounds }}">
+      <g id="world">
+        <g id="labels">
+          {% for d in model.Districts %}<a class="district" href="{{ d.Href }}" hx-get="{{ d.Href }}"><text style="--x:{{ d.X }}px;--y:{{ d.Y }}px;--letter:5">{{ d.Text }}</text></a>
+          {% endfor %}{% for l in model.Landmarks %}<text aria-hidden="true" style="--x:{{ l.X }}px;--y:{{ l.Y }}px">{{ l.Text }}</text>
+          {% endfor %}{% for s in model.Suburbs %}<text class="suburb" aria-hidden="true" style="--x:{{ s.X }}px;--y:{{ s.Y }}px">{{ s.Text }}</text>
+          {% endfor %}
+        </g>
+        <g id="interactions"></g>
+      </g>
+    </svg></map-world>
+  </main>
+
+  <header>
+    <h1>Studio</h1>
+    <a href="/studio/land" hx-get="/studio/land" aria-current="true">Land</a>
+    <a href="/">City</a>
+    <span id="readout"></span>
+  </header>
+
+  <aside id="panel" aria-live="polite" hx-history-elt>
+    {% assign panel = model.Panel %}{% include model.PanelTemplate %}
+  </aside>
+
+  <div id="overview">
+    <mini-map src="{{ model.Minimap }}" hidden><svg viewBox="{{ model.Bounds }}" role="img" aria-label="Overview: drag to move the map">
+      <g class="ground"></g>
+      {% for d in model.Districts %}<circle cx="{{ d.X }}" cy="{{ d.Y }}" r="110" style="fill:{{ d.Colour }}"/>{% endfor %}
+      <rect/>
+    </svg></mini-map>
+    <fieldset id="layers" aria-label="Show on the map">
+      <label><input type="checkbox" value="colours" checked> Districts</label>
+      <label><input type="checkbox" value="plots" checked> Plots</label>
+      <label><input type="checkbox" value="parcels" checked> Parcels</label>
+    </fieldset>
+  </div>
+
+  <nav id="camera" aria-label="Map controls" hidden>
+    <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="0.625" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="reset" aria-label="Back to the start">⌂</button>
+  </nav>
+
+  <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
+</city-map>

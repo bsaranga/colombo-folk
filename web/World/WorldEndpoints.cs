@@ -39,7 +39,7 @@ public static class WorldEndpoints
         var city = CityView.From(
             services.GetService<CityMap>(), services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
             services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue, services.GetRequiredService<Assets>(),
-            services.GetService<SlotStore>() is not null, panelView, panel, http.Request.Path.Value ?? "/");
+            services.GetService<LandOffice>() is not null, panelView, panel, http.Request.Path.Value ?? "/");
         return Page.View("city", city, title);
     }
 }

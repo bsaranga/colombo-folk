@@ -1,0 +1,11 @@
+<section class="studio">
+  <h2>Land</h2>
+  {% if panel.Missing %}<p>The land has not been measured yet. Run python3 scripts/generate-land.py, then refresh this page.</p>
+  {% else %}<p>{{ panel.Facts }}</p>
+  <p class="quiet">Tap a plot to see it. Zoom in to see the parcels.</p>
+  <p><a class="action" href="/studio/land/new" hx-get="/studio/land/new">New district</a></p>
+  <ul>
+    {% for d in panel.Districts %}<li><a href="{{ d.Href }}" hx-get="{{ d.Href }}">{{ d.Text }}</a> <span class="quiet">{{ d.Note }}</span></li>
+    {% endfor %}
+  </ul>{% endif %}
+</section>

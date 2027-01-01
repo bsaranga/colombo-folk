@@ -1,11 +1,11 @@
 [
   {
     "slug": "old-dutch-hospital",
+    "osm": "r3524649",
     "name": "Old Dutch Hospital",
     "about": "Dutch colonial hospital in Fort, now shops and restaurants",
     "lat": 6.9335,
-    "lon": 79.843537,
-    "sprite": "dutch-hospital"
+    "lon": 79.843537
   },
   {
     "slug": "galle-face-hotel",
@@ -13,8 +13,6 @@
     "about": "Galle Face Hotel",
     "lat": 6.9204956,
     "lon": 79.8459823,
-    "sprite": "galle-face-hotel",
-    "landmark": false,
     "height": 43.5,
     "plot": [
       [
@@ -49,8 +47,6 @@
     "about": "Department store of six floors with domes on its corners",
     "lat": 6.9175534,
     "lon": 79.8553761,
-    "sprite": "colombo-city-center",
-    "landmark": false,
     "height": 99.5,
     "plot": [
       [

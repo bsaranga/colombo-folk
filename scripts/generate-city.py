@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put generated buildings on their real plots, for the 3D city at /city.
+"""Put generated buildings on their real plots, for the 3D city.
 
 in:   data/region/ (see extract-features.py), data/landmarks.json,
       3d-experiments/generator, 3d-experiments/landmarks and the pictures in 3d-experiments/viewer/library
@@ -156,7 +156,7 @@ def plan_buildings(within, frame, region, maps, project):
     recipes, near = [], shapely.STRtree([p.shape for p in plots.out])
     to_utm = lambda shape: shapely.affinity.translate(shape, frame.origin_e, frame.origin_n)
     modelled = {about.get("building") for about in landmark.LANDMARKS.values()}
-    for b in json.loads((ROOT / "web" / "Data" / "buildings.json").read_text()):       # from the studio, without a model of its own
+    for b in json.loads((ROOT / "web" / "Data" / "buildings.json").read_text()):       # those without a model of their own
         if "plot" in b and b["slug"] not in modelled:
             plots.out.append(Plot(b["slug"], shapes[b["slug"]], "grand", more={"height": {"floors": max(1, min(6, round(b.get("height", 14) / 4.5)))}}))
     for i, plot in enumerate(plots.out):

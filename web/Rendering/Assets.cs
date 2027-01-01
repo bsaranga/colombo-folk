@@ -6,7 +6,7 @@ using Microsoft.Extensions.FileProviders;
 namespace ColomboFolk.Rendering;
 
 /// <summary>Addresses of files in wwwroot that change whenever the file does, such as
-/// /map/0/0-0.svg?v=3fa91c02. Browsers may therefore keep them for good.</summary>
+/// /map/0/0-0.svg?v=3fa91c02ab. Browsers may therefore keep them for good.</summary>
 public sealed class Assets(IWebHostEnvironment env)
 {
     private readonly ConcurrentDictionary<string, (DateTimeOffset Modified, string Hash)> _hashes = new();

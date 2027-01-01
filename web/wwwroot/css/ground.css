@@ -8,9 +8,6 @@
    server. What appears at which zoom is decided by LEVELS in scripts/generate-map.py. */
 .ground path { stroke-linejoin: round; }
 
-.earth { fill: var(--map-earth); stroke: var(--map-earth); stroke-width: 2; }
-.deep { fill: var(--map-deep); stroke: var(--map-deep); stroke-width: 2; }
-
 .sea { fill: var(--map-sea); }
 .shallow { fill: var(--map-shallow); }
 .shore { fill: var(--map-shore); }
@@ -51,11 +48,6 @@
 .bed, .ties { fill: none; }
 .bed { stroke: var(--map-rail); stroke-width: max(2.6px, var(--mpp) * .7px); }
 .ties { stroke: var(--map-rail-ties); stroke-width: 1.5; stroke-dasharray: .8 1.2; }
-
-.shade, .crown, .crown-top { fill: none; stroke-linecap: round; }
-.shade { stroke: var(--map-tree-shade); stroke-opacity: .25; stroke-width: 7; }
-.crown { stroke: var(--map-tree); stroke-width: 7.5; }
-.crown-top { stroke: var(--map-tree-top); stroke-width: 4.5; }
 
 /* Lane markings only make sense up close. <city-map> sets data-near below 0.9 metres per pixel. */
 .mark { display: none; }

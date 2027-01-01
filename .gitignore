@@ -13,8 +13,11 @@ data/osm/*.osm.pbf
 web/wwwroot/city/
 web/Data/city.json
 
-# templates and raw paintings from the studio
+# plots and parcels, made by scripts/generate-land.py
+web/Data/land.json
+
+# templates and raw paintings from the old slots page
 data/slots/work/
 
-# Keys, such as OPENROUTER_API_KEY
+# Keys
 .env

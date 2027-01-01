@@ -74,7 +74,7 @@ public class CityPageTests(WebApplicationFactory<Program> factory) : IClassFixtu
             var html = await _client.GetStringAsync(url);   // throws on 404
             foreach (Match link in Regex.Matches(html, "href=\"(/(?:(?:places|buildings)[^\"]*)?)\"")) queue.Enqueue(link.Groups[1].Value);
         }
-        // The city, the list, 14 places and however many buildings the studio has made.
+        // The city, the list, 14 places and however many buildings there are.
         var data = Path.Combine(factory.Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Data", "buildings.json");
         using var buildings = JsonDocument.Parse(await File.ReadAllTextAsync(data));
         Assert.Equal(16 + buildings.RootElement.GetArrayLength(), seen.Count);
@@ -126,8 +126,8 @@ public class CityPageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     }
 
     [Theory]
-    [InlineData("/map/starboard/0/0-0.svg")]
-    [InlineData("/map/starboard/0/0-0.svg?v=outdated00")]
+    [InlineData("/map/0/0-0.svg")]
+    [InlineData("/map/0/0-0.svg?v=outdated00")]
     public async Task A_file_asked_for_without_its_current_version_is_not_kept(string url)
     {
         var response = await _client.GetAsync(url);

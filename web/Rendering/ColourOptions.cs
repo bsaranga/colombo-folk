@@ -20,7 +20,7 @@ public sealed partial class ColourOptions
     {
         var chosen = Schemes[Scheme];
         var colours = Schemes[Base].Colours.Select(c => $"--map-{c.Key}:{chosen.Colours.GetValueOrDefault(c.Key, c.Value)}");
-        return $":root{{{string.Join(';', colours)};--map-pictures:{chosen.Pictures.ToCss()}}}";
+        return $":root{{{string.Join(';', colours)}}}";
     }
 
     /// <summary>Throws with every mistake listed, so a typo stops the app from starting.</summary>
@@ -48,7 +48,6 @@ public sealed partial class ColourScheme
         ["park"] = .55, ["wood"] = .55, ["wetland"] = .55, ["pitch"] = .55,
     };
 
-    public PictureShift Pictures { get; set; } = new();
     public Dictionary<string, string> Colours { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public IEnumerable<string> Problems(IReadOnlyDictionary<string, string>? known)
@@ -62,8 +61,6 @@ public sealed partial class ColourScheme
             else if (Daylight.TryGetValue(name, out var least) && Value(colour) < least)
                 yield return $"'{name}' is {colour}, too dark for daylight (brightness {Value(colour):P0}, needs {least:P0})";
         }
-        foreach (var problem in Pictures.Problems())
-            yield return problem;
     }
 
     /// <summary>The V of HSV, 0 to 1.</summary>
@@ -72,24 +69,4 @@ public sealed partial class ColourScheme
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
     private static partial Regex Hex();
-}
-
-/// <summary>How the landmark pictures change to match a scheme: hue in degrees,
-/// saturation and value (brightness) as multipliers.</summary>
-public sealed class PictureShift
-{
-    public double Hue { get; set; }
-    public double Saturation { get; set; } = 1;
-    public double Value { get; set; } = 1;
-
-    public IEnumerable<string> Problems()
-    {
-        if (Hue is not (>= -30 and <= 30)) yield return $"Pictures Hue is {Hue}, must be -30 to 30 degrees";
-        if (Saturation is not (>= .5 and <= 1.5)) yield return $"Pictures Saturation is {Saturation}, must be 0.5 to 1.5";
-        if (Value is not (>= .85 and <= 1.15)) yield return $"Pictures Value is {Value}, must be 0.85 to 1.15 to stay in daylight";
-    }
-
-    public string ToCss() => (Hue, Saturation, Value) is (0, 1, 1)
-        ? "none"
-        : string.Create(CultureInfo.InvariantCulture, $"hue-rotate({Hue}deg) saturate({Saturation}) brightness({Value})");
 }

@@ -55,11 +55,10 @@ public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlac
             }),
         };
         var tops = city?.Landmarks.ToDictionary(l => l.Href, l => l.Top) ?? [];
-        var radii = world.From(Side.Starboard).Places.ToDictionary(p => p.Slug, p => p.Radius);
         var at = world.Projection.ToGround(start.Lat, start.Lon);
         return new(
             scene is null ? "" : JsonSerializer.Serialize(scene, JsonSerializerOptions.Web), Numbers(at.East, at.North, start.Width),
-            [.. world.Places.Select(p => Place(Link.To(p), p.Ground, radii[p.Slug]))
+            [.. world.Places.Select(p => Place(Link.To(p), p.Ground, p.Radius))
                 .Concat(buildings.All.Select(b => Place(Link.To(b), world.Projection.ToGround(b.Lat, b.Lon), 50)))],
             studio, panelView, panel);
 

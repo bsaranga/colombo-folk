@@ -2,7 +2,7 @@
 """Sort the clipped OSM extract into the layers the map needs.
 
 in:   data/region/clipped.osm.pbf, data/region/playable-area.geojson,
-      data/landmarks.json
+      data/landmarks.json, web/Data/buildings.json
 out:  data/region/features/*.geojson   (WGS84, trimmed to the exact polygon)
 
 Requires osmium-tool and shapely.
@@ -131,9 +131,10 @@ def main():
     region = shape(json.loads((REGION_DIR / "playable-area.geojson").read_text())["geometry"])
     shapely.prepare(region)
     landmarks = json.loads((ROOT / "data" / "landmarks.json").read_text())
-    wanted = {part["osm"] for lm in landmarks for part in lm["parts"]}
+    buildings = json.loads((ROOT / "web" / "Data" / "buildings.json").read_text())
+    wanted = {part["osm"] for lm in landmarks for part in lm["parts"]} | {b["osm"] for b in buildings if "osm" in b}
 
-    layers = {k: [] for k in ("land", "water", "waterways", "ground", "roads", "rail", "trees", "places", "footprints")}
+    layers = {k: [] for k in ("land", "water", "waterways", "ground", "roads", "rail", "trees", "places", "suburbs", "footprints")}
     coastlines = []
 
     def add(layer, oid, geom, /, **props):
@@ -170,6 +171,8 @@ def main():
                 add("ground", oid, geom, kind="stone")
             elif kind := classify_ground(tags):
                 add("ground", oid, geom, kind=kind)
+            if tags.get("boundary") == "administrative" and tags.get("admin_level") == "9":
+                add("suburbs", oid, geom, name=tags.get("name:en") or tags.get("name"))
             if oid in wanted:
                 add("footprints", oid, geom)
         if geom.geom_type == "Point":
@@ -184,7 +187,7 @@ def main():
 
     missing = wanted - {f["id"] for f in layers["footprints"]}
     if missing:
-        sys.exit(f"landmarks.json refers to OSM objects not in the region: {sorted(missing)}")
+        sys.exit(f"landmarks.json or buildings.json refers to OSM objects not in the region: {sorted(missing)}")
 
     OUT.mkdir(parents=True, exist_ok=True)
     for name, features in layers.items():

@@ -15,8 +15,7 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
   to three.js, such as React Three Fiber.
 - **The server owns the state.** What the player sees and may do next is in the HTML it
   sends. The browser does not keep its own copy of game data or work out the rules.
-- **Cookies are for preferences and settings only,** never for game state. The only one so
-  far is `side`, for the studio: the side of the city its flat map is seen from.
+- **Cookies are for preferences and settings only,** never for game state. There are none so far.
 - **Passing state may live in a component,** such as where the camera is or which tiles have
   loaded. It is lost on reload, and nothing in the game may depend on it.
 - **Use HTTP as designed.** Each thing has its own URL, `GET` never changes anything, and
@@ -31,7 +30,8 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
 | `/places/{slug}` | one place and its neighbours |
 | `/buildings/{slug}` | one building and its neighbours |
 
-In development there is also `/studio`, which has a flat map to draw on ([studio.md](studio.md)).
+In development there is also `/studio/land`, where the land is divided on a flat map ([land.md](land.md)).
+`/studio` leads there.
 
 Opened directly, each URL is a full page: the city with that panel. When htmx asks
 for the same URL it sends `HX-Request-Type: partial` and gets only the panel, since
@@ -47,7 +47,7 @@ modern Colombo, so `scripts/plots.py` decides what stands on each footprint inst
 roads and railways clear, makes goods sheds beside them, rows of shops out of long blocks and grand
 hotels out of towers. Elevated highways are left out. `python3 scripts/test_city.py` checks the plan.
 
-These rules keep three.js a renderer and the server in charge. So far only the landmarks and the buildings from the studio are links. The generated
+These rules keep three.js a renderer and the server in charge. So far only the landmarks and the buildings in `web/Data/buildings.json` are links. The generated
 buildings are scenery, and nothing changes while you look.
 
 - **The HTML describes the city, three.js draws it.** Everything a player can act on is a
@@ -83,9 +83,9 @@ buildings are scenery, and nothing changes while you look.
 
 ```
 web/World/       places and suburbs: data, endpoints, view models
-web/Buildings/   buildings and their pictures
+web/Buildings/   buildings that players can open
 web/City/        what the page of the 3D city needs
-web/Studio/      drawing slots, and painting them here or with an agent; development only (studio.md)
+web/Studio/      districts, plots and parcels (land.md); development only
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
 web/wwwroot/js/  main.js, components/ (web components), three/ (r188), htmx 4.0.2, and studio/ for its flat map
@@ -113,9 +113,11 @@ The studio's flat map has its own, in `web/wwwroot/js/studio/`:
 |---|---|
 | `<city-map>` | the camera: pan, zoom, start view, readout; surrounds everything below |
 | `<map-ground>` | loads the ground tiles on screen and joins them |
-| `<map-world>` | landmarks and buildings: pictures and labels |
+| `<map-world>` | the names, and the line being drawn; hides names that would overlap |
 | `<mini-map>` | the overview; click or drag to move |
-| `<slot-outline>` | draws a slot and writes it into the form |
+| `<land-plots>` | draws plots and parcels on a canvas, and opens the one that is tapped |
+| `<land-focus>` | marks a plot while it is on the page |
+| `<district-outline>` | draws the line round a district and writes it into the form |
 
 - **The server renders the content; a component adds behaviour to it.** No shadow DOM, so
   htmx, the stylesheets and the server's HTML work inside components as anywhere else.
@@ -128,7 +130,7 @@ The studio's flat map has its own, in `web/wwwroot/js/studio/`:
   at the same ground. htmx settling is off (`_layout.liquid`), as it would undo what the
   components set on it.
 - **Not inside SVG.** Browsers do not allow custom elements there, so `<map-world>` looks
-  after all landmarks at once.
+  after all names at once.
 - **To add one:** create the file, call `customElements.define`, and import it in
   `main.js`. Import by plain relative path; the import map made by `Assets.cs` adds the
   version. There is no build step.
@@ -146,4 +148,4 @@ Buying a property, for example:
    handling is set on `<body>` in `_layout.liquid`: other errors leave the page
    alone and show a message. Add an `hx-status:422` rule there with the first form.
 5. Add antiforgery tokens with the first form that changes the game. There are none yet:
-   one form sets a harmless preference, and the studio refuses requests from other sites.
+   the only forms are the studio's, which refuses requests from other sites.

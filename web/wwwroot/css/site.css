@@ -1,4 +1,4 @@
-/* Page and panels. The map itself: map.css (landmarks, labels, minimap) and ground.css. */
+/* Page and panels. The studio's map: map.css (labels, minimap) and ground.css. */
 :root {
   --panel-bg: rgba(38, 35, 33, 0.9);
   --text: #f6eedc;
@@ -24,6 +24,7 @@ h3 { font-size: 0.78rem; margin: 12px 0 4px; }
 header, #panel, footer { position: fixed; background: var(--panel-bg); border-radius: 10px; }
 
 header { top: 12px; left: 12px; padding: 8px 14px; display: flex; align-items: baseline; gap: 12px; font-size: 0.85rem; }
+header [aria-current] { font-weight: 600; text-decoration: none; }
 #readout { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 #panel {
@@ -49,7 +50,7 @@ header { top: 12px; left: 12px; padding: 8px 14px; display: flex; align-items: b
 .studio fieldset { border: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
 .studio fieldset:disabled { opacity: .55; }
 .studio label { display: grid; gap: 3px; font-size: 0.78rem; }
-.studio :is(input, select, textarea) { width: 100%; padding: 7px 8px; border: 1px solid #5d5550; border-radius: 6px; background: #1d1a18; color: var(--text); font: inherit; font-size: 0.85rem; }
+.studio :is(input, textarea) { width: 100%; padding: 7px 8px; border: 1px solid #5d5550; border-radius: 6px; background: #1d1a18; color: var(--text); font: inherit; font-size: 0.85rem; }
 .studio textarea { resize: vertical; line-height: 1.4; }
 .studio .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .studio button, .studio .action { width: auto; height: 34px; padding: 0 12px; border-radius: 8px; background: #4b4440; font-size: 0.8rem; }
@@ -59,10 +60,15 @@ header { top: 12px; left: 12px; padding: 8px 14px; display: flex; align-items: b
 .studio .danger { margin-top: 12px; }
 .studio .problem { color: #ffb4a2; }
 .studio details { margin-top: 10px; font-size: 0.8rem; }
-.studio slot-outline { display: grid; gap: 6px; }
-.templates { display: flex; gap: 8px; margin-top: 6px; }
-.templates figure { flex: 1; }
-.templates img { width: 100%; border-radius: 6px; }
+.studio summary { cursor: pointer; }
+.studio dl { margin: 6px 0 0; line-height: 1.4; }
+.studio dt { font-weight: 600; margin-top: 8px; }
+.studio dd { margin: 0; opacity: .85; }
+.studio district-outline { display: grid; gap: 6px; }
+.studio .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.studio .choice { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+.studio .choice input { width: auto; margin: 0; accent-color: var(--accent); }
+.studio .choices { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
 
 #camera { position: fixed; right: 12px; bottom: 44px; display: grid; gap: 6px; }
 button {
@@ -71,12 +77,10 @@ button {
 }
 button:hover { background: #4b4440; }
 
-/* The switch between the sides of the map. */
-#overview form { display: flex; overflow: hidden; background: var(--panel-bg); border-radius: 10px; }
-#overview button { flex: 1; width: auto; height: 36px; padding: 0; border-radius: 0; background: none; font: 600 0.7rem system-ui, sans-serif; color: var(--muted); }
-#overview button:not([aria-pressed="true"]):hover { background: #4b4440; }
-#overview button:focus-visible { outline-offset: -3px; border-radius: 10px; }
-#overview [aria-pressed="true"] { background: var(--accent); color: #2b2622; }
+/* What the map of the land shows. */
+#layers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; border: 0; padding: 8px 10px; background: var(--panel-bg); border-radius: 10px; font-size: 0.72rem; }
+#layers label { display: flex; align-items: center; gap: 3px; cursor: pointer; }
+#layers input { accent-color: var(--accent); margin: 0; }
 
 footer { right: 12px; bottom: 12px; padding: 3px 8px; font-size: 0.68rem; color: var(--muted); }
 

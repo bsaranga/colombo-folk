@@ -3,23 +3,9 @@
     WGS84 (lat, lon)
         -> UTM zone 44N, EPSG:32644 (E, N)          metres
         -> ground (e, n) = (E - E0, N - N0)         metres from the map origin
-        -> world (x, y)                             on screen, y grows downward
 
-    x =  (e - n) * ACROSS        e = ( x / ACROSS - y / UP) / 2
-    y = -(e + n) * UP            n = (-x / ACROSS - y / UP) / 2
-
-The camera looks down at CAMERA degrees, without perspective. A point h metres above
-the ground is drawn h * RISE higher. There are two sides to look from (SIDES):
-
-    starboard   from the coast, looking north-east
-    larboard    from inland, looking south-west
-
-Seen from the larboard side, the formulas above get (-e, -n) instead of (e, n): the city
-is turned half way round under the same camera.
-
-web/wwwroot/js/studio/projection.js and web/World/Projection.cs hold the same constants:
-change all three together, then rerun generate-map.py and redraw the building
-pictures, which are only right for one camera angle.
+web/wwwroot/js/studio/projection.js and web/World/Projection.cs hold the same formulas:
+change all three together, then rerun generate-map.py.
 
 The UTM formulas are the Snyder / USGS series, accurate to well under a
 metre in this area.
@@ -40,13 +26,6 @@ UTM44_LON0 = 81.0
 UTM44_K0 = 0.9996
 UTM44_FE = 500000.0  # false easting
 UTM44_FN = 0.0       # false northing (northern hemisphere)
-
-# --- Camera ----------------------------------------------------------------
-CAMERA = 45.0                                    # degrees above the horizon
-ACROSS = math.sqrt(0.75)                         # sets the scale of world units
-UP = ACROSS * math.sin(math.radians(CAMERA))
-RISE = math.sqrt(1.5) * math.cos(math.radians(CAMERA))
-SIDES = {"starboard": 1, "larboard": -1}         # what to multiply e and n by
 
 
 def wgs84_to_utm44(lat: float, lon: float) -> tuple[float, float]:
@@ -173,15 +152,3 @@ class Frame:
 
     def wgs84(self, e: float, n: float) -> tuple[float, float]:
         return utm44_to_wgs84(e + self.origin_e, n + self.origin_n)
-
-
-def ground_to_world(e: float, n: float) -> tuple[float, float]:
-    return (e - n) * ACROSS, -(e + n) * UP
-
-
-def world_to_ground(x: float, y: float) -> tuple[float, float]:
-    return (x / ACROSS - y / UP) / 2, (-x / ACROSS - y / UP) / 2
-
-
-# ground_to_world as an SVG matrix, so ground features can be stored in metres.
-GROUND_MATRIX = f"matrix({ACROSS:.7f} {-UP:.7f} {-ACROSS:.7f} {-UP:.7f} 0 0)"

@@ -8,9 +8,9 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- The default contains a backslash, which dotnet watch cannot read on macOS and Linux. -->
     <IntermediateOutputPath>obj/$(Configuration)/</IntermediateOutputPath>
-    <!-- dotnet watch crashes when a file is added to wwwroot, and the studio adds pictures there.
-         What the studio writes is excluded here, so that it goes unseen, and included again below for the build. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot/sprites/**;wwwroot/city/**;Data/buildings.json;Data/sprites.json</DefaultItemExcludes>
+    <!-- dotnet watch crashes when a file is added to wwwroot, and scripts/generate-city.py adds many there.
+         They are excluded here, so that they go unseen, and included again below for the build. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);wwwroot/city/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,9 +22,8 @@
     <Content Include="Views\**\*.liquid" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- What the studio writes. The app reads it again by itself, so no restart is needed. -->
   <ItemGroup>
-    <Content Include="wwwroot/sprites/**;wwwroot/city/**;Data/buildings.json;Data/sprites.json" CopyToPublishDirectory="PreserveNewest" Watch="false" />
+    <Content Include="wwwroot/city/**" CopyToPublishDirectory="PreserveNewest" Watch="false" />
   </ItemGroup>
 
 </Project>

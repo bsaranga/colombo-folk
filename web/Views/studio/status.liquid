@@ -1,2 +1,0 @@
-{% comment %} Asks again until the painting is finished, then fetches the whole map once, with the new pictures. {% endcomment %}
-<p id="progress" role="status"{% if progress.Failed %} class="problem"{% endif %}{% if progress.Busy %} hx-get="{{ progress.Href }}/progress" hx-trigger="load delay:2s" hx-target="this" hx-swap="outerHTML" hx-push-url="false"{% elsif progress.Reload %} hx-get="{{ progress.Href }}" hx-trigger="load" {% include 'studio/whole' %} hx-push-url="false"{% endif %}>{{ progress.Text }}</p>
