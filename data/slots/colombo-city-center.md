@@ -1,7 +1,7 @@
 ---
-name: Colombo City Center
+name: Colombo Emporium
 kind: building
-about: Colombo City Center
+about: Department store of six floors with domes on its corners
 height: 99.5
 corners: 6.9176014 79.8547684, 6.9171071 79.8551256, 6.9173465 79.8556282, 6.9176378 79.8559390, 6.9179790 79.8557505
 ---

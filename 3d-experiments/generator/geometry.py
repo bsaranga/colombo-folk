@@ -201,15 +201,15 @@ def roof(outline, courts=(), limit=None, gables=(), keep=False):
     top = min(limit or deepest, deepest)
 
     def strips(t):
-        """What is left of each wall once the outline has shrunk by t."""
-        found = {}
+        """What is left of each wall once the outline has shrunk by t, and which wall follows which."""
+        found, next_to = {}, []
         left = area.buffer(-t, join_style="mitre", mitre_limit=30)
         for part in getattr(left, "geoms", [left]):
             if part.is_empty:
                 continue
             part = orient(part)
             for loop in (part.exterior, *part.interiors):
-                corners = straight(list(loop.coords)[:-1])
+                corners, order = straight(list(loop.coords)[:-1]), []
                 for p, q in zip(corners, corners[1:] + corners[:1]):
                     if math.dist(p, q) < 2e-3:
                         continue
@@ -222,10 +222,12 @@ def roof(outline, courts=(), limit=None, gables=(), keep=False):
                                 best = (away, i, s)
                     if best:
                         found.setdefault(best[1], []).append((best[2], p, q))
-        return {i: [(p, q) for _, p, q in sorted(v)] for i, v in found.items()}
+                        order.append(best[1])
+                next_to += zip(order, order[1:] + order[:1])
+        return {i: [(p, q) for _, p, q in sorted(v)] for i, v in found.items()}, tuple(sorted(next_to))
 
     def kind(t):
-        return tuple(sorted((i, len(v)) for i, v in strips(t).items()))
+        return strips(t)[1]
 
     tiny = 2e-4
     steps = [tiny + (top - 2 * tiny) * i / 90 for i in range(91)]
@@ -247,7 +249,7 @@ def roof(outline, courts=(), limit=None, gables=(), keep=False):
     for t0, t1 in zip(times, times[1:]):
         if t1 - t0 < 4 * tiny:
             continue
-        low, high = strips(t0 + tiny), strips(t1 - tiny)
+        low, high = strips(t0 + tiny)[0], strips(t1 - tiny)[0]
         for i, group in low.items():
             ends = high.get(i)
             if not ends:                                  # the face closes to a point here

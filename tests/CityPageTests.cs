@@ -3,14 +3,17 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text.RegularExpressions;
+using ColomboFolk.City;
 using ColomboFolk.World;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ColomboFolk.Tests;
 
-public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+/// <summary>The pages of the game. The city itself is not in git: until it is made, its place is taken by a message.</summary>
+public class CityPageTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly HttpClient _client = factory.CreateClient();
+    private readonly bool _made = factory.Services.GetService<CityMap>() is not null;
 
     private async Task<string> GetPanel(string url)
     {
@@ -24,7 +27,7 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     [Theory]
     [InlineData("/")]
     [InlineData("/places")]
-    [InlineData("/places/lotus-tower")]
+    [InlineData("/places/beira-clock-tower")]
     [InlineData("/buildings/old-dutch-hospital")]
     public async Task Every_url_is_a_full_page_when_opened_directly(string url)
     {
@@ -33,18 +36,18 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.StartsWith("<!doctype html>", html);
-        Assert.Contains("id=\"stage\"", html);
+        Assert.Contains("<city-scene ", html);
         Assert.Contains("HX-Request-Type", response.Headers.Vary);
     }
 
     [Fact]
     public async Task Htmx_gets_only_the_panel()
     {
-        var html = await GetPanel("/places/lotus-tower");
+        var html = await GetPanel("/places/beira-clock-tower");
 
-        Assert.Contains("<title>Lotus Tower</title>", html);
-        Assert.Contains("<map-focus href=\"/places/lotus-tower\">", html);
-        Assert.DoesNotContain("id=\"stage\"", html);
+        Assert.Contains("<title>Beira Clock Tower</title>", html);
+        Assert.Contains("<map-focus href=\"/places/beira-clock-tower\">", html);
+        Assert.DoesNotContain("<city-scene ", html);
     }
 
     [Fact]
@@ -52,23 +55,12 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
         Assert.DoesNotMatch("<(?!/?title)", await GetPanel("/"));
 
     [Fact]
-    public async Task Opening_a_place_directly_marks_it_on_the_map()
+    public async Task Opening_a_place_directly_marks_its_sign()
     {
         var html = await _client.GetStringAsync("/places/town-hall");
-        var current = Regex.Matches(html, "<a class=\"landmark\"[^>]*aria-current=\"page\"");
+        var current = Regex.Matches(html, "<a class=\"sign\"[^>]*aria-current=\"page\"");
 
         Assert.Contains("href=\"/places/town-hall\"", Assert.Single(current).Value);
-    }
-
-    [Fact]
-    public async Task Every_picture_on_the_map_exists()
-    {
-        var html = await _client.GetStringAsync("/");
-        var pictures = Regex.Matches(html, "/sprites/[^\", ]+").Select(m => m.Value).Distinct().ToList();
-
-        Assert.NotEmpty(pictures);
-        foreach (var url in pictures)
-            Assert.Equal("image/webp", (await _client.GetAsync(url)).Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
@@ -82,7 +74,7 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
             var html = await _client.GetStringAsync(url);   // throws on 404
             foreach (Match link in Regex.Matches(html, "href=\"(/(?:(?:places|buildings)[^\"]*)?)\"")) queue.Enqueue(link.Groups[1].Value);
         }
-        // The map, the list, 14 places and however many buildings the studio has made.
+        // The city, the list, 14 places and however many buildings the studio has made.
         var data = Path.Combine(factory.Services.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "Data", "buildings.json");
         using var buildings = JsonDocument.Parse(await File.ReadAllTextAsync(data));
         Assert.Equal(16 + buildings.RootElement.GetArrayLength(), seen.Count);
@@ -99,34 +91,18 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     [InlineData("/places/atlantis")]
     [InlineData("/buildings/atlantis")]
     [InlineData("/nope")]
+    [InlineData("/city")]
     public async Task Unknown_addresses_are_404(string url) =>
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(url)).StatusCode);
-
-    [Fact]
-    public async Task The_first_view_is_500_metres_wide()
-    {
-        var html = await _client.GetStringAsync("/");
-        var start = Regex.Match(html, " start=\"[^ ]+ [^ ]+ ([^\"]+)\"").Groups[1].Value;
-        // 500 m south-east on the ground, in map units
-        var (x, _) = new Ground(500 / Math.Sqrt(2), -500 / Math.Sqrt(2)).ToWorld();
-        Assert.Equal(x, double.Parse(start, System.Globalization.CultureInfo.InvariantCulture), 0.1);
-    }
-
-    [Fact]
-    public async Task Zoom_stops_at_100_metres_across_and_at_three_quarters_of_the_map()
-    {
-        var html = await _client.GetStringAsync("/");
-        Assert.Contains(" closest=\"122.5\" farthest=\"0.75\"", html);   // 100 m in map units
-    }
 
     [Fact]
     public async Task Every_file_on_the_page_exists_and_is_cached_for_good()
     {
         var html = await _client.GetStringAsync("/");
         html = Regex.Replace(html, "\"/js/[^\"]+\":", "");   // names in the import map, not addresses
-        var files = Regex.Matches(html, "/(?:map|sprites|css|js)/[^\", ]+").Select(m => m.Value).Distinct().ToList();
+        var files = Regex.Matches(html, "/(?:city|css|js)/[^\", ]+").Select(m => m.Value).Distinct().ToList();
 
-        Assert.True(files.Count > 150);
+        Assert.True(files.Count > (_made ? 60 : 8));
         foreach (var url in files)
         {
             var response = await _client.GetAsync(url);
@@ -138,9 +114,9 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
     [Fact]
     public async Task Every_component_on_the_page_is_defined_and_versioned()
     {
-        var html = await _client.GetStringAsync("/places/lotus-tower");
+        var html = await _client.GetStringAsync("/places/beira-clock-tower");
         var used = Regex.Matches(html, "<([a-z]+-[a-z]+)[ >]").Select(m => m.Groups[1].Value).Distinct().ToList();
-        Assert.Equal(5, used.Count);
+        Assert.Equal(["city-scene", "map-focus"], used);
         foreach (var name in used)
         {
             var url = Regex.Match(html, $"\"/js/components/{name}.js\":\"([^\"]+)\"").Groups[1].Value;
@@ -158,4 +134,29 @@ public class MapPageTests(WebApplicationFactory<Program> factory) : IClassFixtur
         Assert.Equal("image/svg+xml", response.Content.Headers.ContentType?.MediaType);
         Assert.DoesNotContain("immutable", response.Headers.CacheControl?.ToString() ?? "");
     }
+
+    [Fact]
+    public async Task The_first_view_is_500_metres_wide() =>
+        Assert.Matches(" start=\"-?[\\d.]+ -?[\\d.]+ 500.0\"", await _client.GetStringAsync("/"));
+
+    [Fact]
+    public async Task Every_place_has_a_sign_where_it_stands()
+    {
+        var world = factory.Services.GetRequiredService<WorldMap>();
+        var html = await _client.GetStringAsync("/");
+        foreach (var place in world.Places)
+            Assert.Single(Regex.Matches(html, $"<a class=\"sign\" href=\"/places/{place.Slug}\" hx-get=\"/places/{place.Slug}\" data-at=\"{place.East:F1} {place.North:F1} [\\d.]+ [\\d.]+\""));
+    }
+
+    [Fact]
+    public async Task Without_a_city_the_page_says_how_to_make_one()
+    {
+        var html = await _client.GetStringAsync("/");
+        Assert.Equal(_made, html.Contains("application/json"));
+        Assert.Equal(!_made, html.Contains("scripts/generate-city.py"));
+    }
+
+    [Fact]
+    public async Task Players_do_not_load_the_studio() =>
+        Assert.DoesNotMatch("(modulepreload|stylesheet)\" href=\"/(js/studio|css/map)", await _client.GetStringAsync("/"));
 }

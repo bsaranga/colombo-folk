@@ -11,12 +11,12 @@
     "ring": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 3, "maxItems": 200},
     "wall": {"type": "integer", "minimum": 0},
     "colour": {"type": "string", "pattern": "^#[0-9a-f]{6}$"},
-    "window": {"enum": ["none", "window-sash", "window-louvre", "window-arch", "window-dutch", "window-barred"]}
+    "window": {"enum": ["none", "window-sash", "window-louvre", "window-arch", "window-dutch", "window-barred", "window-venetian", "window-iron", "window-moorish"]}
   },
   "properties": {
     "schemaVersion": {"const": 1, "description": "Version of this format."},
     "name": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Used for file names. Default: the recipe's own file name."},
-    "type": {"enum": ["civic", "shophouse", "bungalow"], "description": "Kind of building. Sets the defaults."},
+    "type": {"enum": ["civic", "shophouse", "bungalow", "warehouse", "grand", "canopy"], "description": "Kind of building. Sets the defaults. A canopy is only a roof on iron columns."},
     "style": {"enum": ["british", "dutch", "mixed"], "description": "Colonial style. Also sets mouldings: British walls get string courses and cornices, Dutch walls stay plain."},
     "seed": {"type": "integer", "minimum": 0, "description": "Same recipe and seed, same building. Default 1."},
     "condition": {"enum": ["excellent", "good", "worn", "damaged", "derelict"], "description": "Rain stains, damp, faded paint and fallen plaster."},
@@ -27,14 +27,14 @@
         "outline": {"$ref": "#/$defs/ring", "description": "Corners in metres, in either direction, last corner not repeated. Wall n runs from corner n to corner n + 1."},
         "front": {"oneOf": [{"$ref": "#/$defs/wall"}, {"type": "array", "items": {"$ref": "#/$defs/wall"}, "minItems": 1, "uniqueItems": true}], "description": "Number of the wall with the entrance. On a corner plot a list: the entrance wall first. Default 0."},
         "shared": {"type": "array", "items": {"$ref": "#/$defs/wall"}, "uniqueItems": true, "description": "Walls that touch a neighbour. They stay blank."},
-        "courts": {"type": "array", "items": {"$ref": "#/$defs/ring"}, "maxItems": 4, "description": "Open yards inside the outline."},
+        "courts": {"type": "array", "items": {"$ref": "#/$defs/ring"}, "maxItems": 9, "description": "Open yards inside the outline."},
         "source": {"type": "string", "description": "Where the outline came from, such as osm:w1164774105."}
       }
     },
     "height": {
       "type": "object", "additionalProperties": false, "description": "Metres.",
       "properties": {
-        "floors": {"type": "integer", "minimum": 1, "maximum": 5, "description": "Number of storeys."},
+        "floors": {"type": "integer", "minimum": 1, "maximum": 6, "description": "Number of storeys."},
         "ground": {"type": "number", "minimum": 2.8, "maximum": 7, "description": "Ground floor height."},
         "floor": {"type": "number", "minimum": 2.8, "maximum": 7, "description": "Height of each floor above."},
         "plinth": {"type": "number", "minimum": 0, "maximum": 2, "description": "Ground floor level above the street."},
@@ -44,7 +44,7 @@
     "walls": {
       "type": "object", "additionalProperties": false,
       "properties": {
-        "finish": {"enum": ["limewash", "brick"], "description": "Surface of all walls."},
+        "finish": {"enum": ["limewash", "brick", "banded", "stone"], "description": "Surface of all walls. Banded: brick with bands of white plaster. Stone: dressed blocks, tinted by colours.walls."},
         "ground": {"enum": ["same", "jointed"], "description": "Ground floor: same as above, or stucco lined out as stone blocks."},
         "corners": {"enum": ["none", "quoins", "pilasters"], "description": "Corner blocks, or flat piers between the bays of the front."}
       }
@@ -63,6 +63,7 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "ground": {"$ref": "#/$defs/window", "description": "Ground floor, street fronts."},
+        "best": {"$ref": "#/$defs/window", "description": "First floor of street fronts, if it should be finer than the floors above."},
         "upper": {"$ref": "#/$defs/window", "description": "Upper floors, street fronts."},
         "verandah": {"$ref": "#/$defs/window", "description": "Walls behind a verandah."},
         "side": {"$ref": "#/$defs/window", "description": "Sides and back. High small windows if the part is window-barred."}
@@ -73,6 +74,7 @@
       "type": "object", "additionalProperties": false,
       "properties": {
         "front": {"type": "boolean", "description": "Shops along the ground floor of street fronts."},
+        "goods": {"type": "boolean", "description": "Wide loading doors in every second bay instead of shops, front and back."},
         "open": {"type": "number", "minimum": 0, "maximum": 1, "description": "Share of shops that are open; the others are boarded up for the day."},
         "signs": {"type": "boolean", "description": "Painted boards above the shops."}
       }
@@ -103,11 +105,12 @@
     "roof": {
       "type": "object", "additionalProperties": false,
       "properties": {
-        "shape": {"enum": ["hip", "gable", "parapet"], "description": "Sloping on all sides, upright at the narrow ends, or low behind a parapet."},
+        "shape": {"enum": ["hip", "gable", "parapet", "mansard"], "description": "Sloping on all sides, upright at the narrow ends, low behind a parapet, or a steep storey with dormers and a flat top."},
         "pitch": {"type": "number", "minimum": 15, "maximum": 50, "description": "Degrees. Lowered on deep buildings so that the roof stays below 7.5 m."},
-        "tiles": {"enum": ["round", "flat"], "description": "Half-round clay (Dutch period) or interlocking (British period)."},
+        "tiles": {"enum": ["round", "flat", "slate", "iron"], "description": "Half-round clay (Dutch period), interlocking clay (British period), Welsh slate, or corrugated iron."},
         "overhang": {"type": "number", "minimum": 0, "maximum": 1.2, "description": "Eaves beyond the wall, in metres."},
-        "vents": {"type": "integer", "minimum": 0, "maximum": 5, "description": "Louvred ventilators on the ridge."}
+        "vents": {"type": "integer", "minimum": 0, "maximum": 5, "description": "Louvred ventilators on the ridge."},
+        "lantern": {"type": "boolean", "description": "A raised strip along the ridge that lets heat and smoke out, as on sheds."}
       }
     },
     "gable": {"enum": ["none", "plain", "scrolled", "bell", "stepped"], "description": "Shaped gable on the entrance front: the whole end if that is where the ridge ends, else a smaller one in the middle."},
@@ -120,6 +123,7 @@
       }
     },
     "tower": {"enum": ["none", "cupola", "clock"], "description": "Open belfry on the roof, or the same on a square clock tower."},
+    "turrets": {"enum": ["none", "dome", "spire"], "description": "Eight-sided turrets on the corners of the street front, from the ground up, under a lead dome or a slate spire."},
     "lamps": {"type": "boolean", "description": "Lanterns beside the main door."},
     "place": {
       "type": "object", "additionalProperties": false, "required": ["lat", "lon", "bearing"],

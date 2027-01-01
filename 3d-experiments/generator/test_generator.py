@@ -273,7 +273,6 @@ class Layouts(unittest.TestCase):
         check(made)
         self.assertEqual((made["name"], len(made["plan"]["courts"]), made["height"]["floors"]), ("old-dutch-hospital", 1, 1))
 
-
     def test_a_model_goes_back_to_its_place(self):
         for name in ("w1164774105", "w1552350257", "r3524649"):
             made = layouts.from_osm([name])[0]
@@ -291,8 +290,9 @@ class Examples(unittest.TestCase):
             with self.subTest(recipe=path.name):
                 full = fill(json.loads(path.read_text()))
                 near, far = Building(full).mesh.triangle_count(), Building(full, "far").mesh.triangle_count()
-                self.assertLess(near, 13000)
-                self.assertLess(far, 2600)
+                walls = Polygon(full["plan"]["outline"], full["plan"].get("courts", [])).length * full["height"]["floors"]
+                self.assertLess(near, 36 * walls)                                         # triangles for each metre of wall on each floor
+                self.assertLess(far, 7 * walls)
 
     def test_parameters_page_is_up_to_date(self):
         import generate

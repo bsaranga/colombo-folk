@@ -1,6 +1,6 @@
-/* <city-map>: the camera. Pan, zoom, the start view and the coordinate readout. It knows
-   nothing about places, ownership or rules; clicking a landmark is an ordinary link that
-   htmx follows.
+/* <city-map>: the flat map that the studio draws on, and its camera. Pan, zoom, the start view and the coordinate readout. It knows
+   nothing about places, ownership or rules; clicking a landmark is an ordinary link,
+   to that place in the city.
 
    screen = world * k + (x, y), where world units are metres and k is pixels per metre.
 
@@ -11,17 +11,15 @@
    For the parts inside it (map-part.js):
      camera, bounds, view(margin)        where the map is looking
      lookAt(x, y, k), refresh()          move it, or draw again
-     select(href)                        point out a place; null for none
      tell(text)                          show a short message
      projection                          between the screen, the ground and GPS (projection.js)
      placed                              false until it is looking somewhere
    When the server replaces the map to show the other side, the new one looks at the same
    ground as the old one did.
    Events: "map:camera" on every drawn frame, detail.zoomed if the scale changed.
-           "map:select", detail.href.
            "map:tap", a click on the map; detail.x and y in map units, detail.target. A part
            that uses the tap itself calls preventDefault: no link opens, no panel closes. */
-import { createProjection } from "../projection.js";
+import { createProjection } from "./projection.js";
 
 const CLOSE_UP = 0.9;     // metres per pixel below which lane markings show
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -95,8 +93,6 @@ export class CityMap extends HTMLElement {
   goHome() { this.lookAt(this.#start.x, this.#start.y, this.homeK); }
 
   refresh() { this.#frame ||= requestAnimationFrame(() => this.#draw()); }
-
-  select(href) { this.dispatchEvent(new CustomEvent("map:select", { detail: { href } })); }
 
   tell(text) { this.#readout.textContent = text; }
   get told() { return this.#readout.textContent; }

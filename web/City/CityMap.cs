@@ -1,0 +1,72 @@
+using System.Globalization;
+using System.Text.Json;
+using ColomboFolk.Buildings;
+using ColomboFolk.Rendering;
+using ColomboFolk.World;
+
+namespace ColomboFolk.City;
+
+/// <summary>Pictures is the name of a set of pictures; Kind is plain, cutout or stain.</summary>
+public sealed record CityMaterial(string Pictures, string Kind);
+
+/// <summary>A building modelled by hand, in two levels of detail. Faces is the compass direction of its
+/// front, Top its height and Radius how far it reaches, in metres. Href is the place it belongs to.</summary>
+public sealed record CityLandmark(string Name, string Href, double East, double North, double Faces, double Top, double Radius);
+
+/// <summary>The 3D city as made by scripts/generate-city.py. Tiles are "column-row", counted
+/// from West and South, which are metres from the map origin. Edge is how far the middle of the
+/// view may go: the corners of a shape without dents, anticlockwise.</summary>
+public sealed record CityMap(
+    double Tile, double West, double South, IReadOnlyList<double[]> Edge, int Buildings, IReadOnlyList<string> Tiles,
+    IReadOnlyList<CityLandmark> Landmarks, IReadOnlyDictionary<string, CityMaterial> Materials)
+{
+    public static CityMap Load(string path) =>
+        JsonSerializer.Deserialize<CityMap>(File.ReadAllText(path), JsonSerializerOptions.Web)
+            ?? throw new InvalidDataException($"{path} is empty. Run scripts/generate-city.py.");
+}
+
+/// <summary>A place a player can open. At is "east north height radius" in metres.</summary>
+public sealed record CityPlace(string Name, string Href, string At, bool Selected);
+
+/// <summary>Scene is empty until the city has been made.</summary>
+public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlace> Places, bool Studio, string PanelTemplate, object? Panel)
+{
+    public static CityView From(
+        CityMap? city, WorldMap world, BuildingCatalog buildings, StartView start, Assets assets, bool studio, string panelView, object? panel, string path)
+    {
+        var scene = city is null ? null : new
+        {
+            city.Tile, city.West, city.South, city.Edge, city.Buildings,
+            Ground = assets.Url("/city/ground.glb"),
+            Sky = assets.Url("/city/library/sky.hdr"),
+            Tiles = city.Tiles.ToDictionary(t => t, t => assets.Url($"/city/tiles/{t}.glb")),
+            Landmarks = city.Landmarks.Select(l => new
+            {
+                l.East, l.North, l.Faces, l.Radius,
+                Near = assets.Url($"/city/landmarks/{l.Name}-near.glb"),
+                Far = assets.Url($"/city/landmarks/{l.Name}-far.glb"),
+            }),
+            Materials = city.Materials.ToDictionary(m => m.Key, m => new
+            {
+                m.Value.Kind,
+                Base = assets.Url($"/city/library/{m.Value.Pictures}_base.webp"),
+                Orm = assets.Url($"/city/library/{m.Value.Pictures}_orm.webp"),
+                Normal = assets.Url($"/city/library/{m.Value.Pictures}_normal.avif"),
+            }),
+        };
+        var tops = city?.Landmarks.ToDictionary(l => l.Href, l => l.Top) ?? [];
+        var radii = world.From(Side.Starboard).Places.ToDictionary(p => p.Slug, p => p.Radius);
+        var at = world.Projection.ToGround(start.Lat, start.Lon);
+        return new(
+            scene is null ? "" : JsonSerializer.Serialize(scene, JsonSerializerOptions.Web), Numbers(at.East, at.North, start.Width),
+            [.. world.Places.Select(p => Place(Link.To(p), p.Ground, radii[p.Slug]))
+                .Concat(buildings.All.Select(b => Place(Link.To(b), world.Projection.ToGround(b.Lat, b.Lon), 50)))],
+            studio, panelView, panel);
+
+        CityPlace Place(Link link, Ground ground, double radius) =>
+            new(link.Text, link.Href, Numbers(ground.East, ground.North, tops.GetValueOrDefault(link.Href, 12), radius), link.Href == path);
+    }
+
+    private static string Numbers(params double[] values) =>
+        string.Join(' ', values.Select(v => v.ToString("F1", CultureInfo.InvariantCulture)));
+}

@@ -1,7 +1,9 @@
 using ColomboFolk.Buildings;
+using ColomboFolk.City;
 using ColomboFolk.Rendering;
 using ColomboFolk.Studio;
 using ColomboFolk.World;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,8 +31,11 @@ builder.Services.AddSingleton(services =>
 });
 builder.Services.AddSingleton<CatalogSource>();
 builder.Services.AddTransient(services => services.GetRequiredService<CatalogSource>().Current);
+var city = Path.Combine(builder.Environment.ContentRootPath, "Data", "city.json");
+if (File.Exists(city)) builder.Services.AddSingleton(CityMap.Load(city));   // made by scripts/generate-city.py, not in git
 if (builder.Environment.IsDevelopment()) builder.Services.AddStudio();
-builder.Services.AddResponseCompression();
+builder.Services.AddResponseCompression(options =>       // the last one is what .glb models are sent as
+    options.MimeTypes = [.. ResponseCompressionDefaults.MimeTypes, "application/octet-stream"]);
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<CatalogSource>().Current;   // a broken file stops the app here
@@ -45,8 +50,11 @@ app.UsePermanentAssetCaching();
 app.MapStaticAssets();
 
 app.MapWorld();
-app.MapSides();
-if (app.Environment.IsDevelopment()) app.MapStudio();
+if (app.Environment.IsDevelopment())
+{
+    app.MapSides();
+    app.MapStudio();
+}
 
 app.Map("/error", () => Page.View("errors/500", title: "Something went wrong", statusCode: 500));
 app.MapFallback(() => Page.View("errors/404", title: "Not found", statusCode: 404));

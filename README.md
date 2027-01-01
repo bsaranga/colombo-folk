@@ -1,13 +1,13 @@
 # Colombo Folk
 
 A persistent multiplayer GPS city game set in Colombo, Sri Lanka. So far it has
-the map: real Colombo geography drawn as a city-builder board seen from above at an angle.
+the city in 3D: real streets, water and plots, with colonial buildings in Fort and Pettah and sixteen landmarks.
 
 | Document | What it covers |
 |---|---|
 | [`specifications/spec.md`](specifications/spec.md) | The whole game |
 | [`docs/architecture.md`](docs/architecture.md) | How the app is put together, and how to add a feature |
-| [`docs/map.md`](docs/map.md) | How the map is drawn, its coordinates and layers |
+| [`docs/map.md`](docs/map.md) | The ground, its coordinates and colours, and the flat map that the studio draws on |
 | [`docs/studio.md`](docs/studio.md) | Making buildings and landmarks: draw a slot, write a prompt, generate |
 | [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
 
@@ -31,7 +31,8 @@ the map: real Colombo geography drawn as a city-builder board seen from above at
   [his dissertation](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm).
 - **Boring technology, pushed hard.** We want to see how far it can take us.
 
-The app still shows the 2D map. Work on the 3D buildings is in `3d-experiments/`.
+The buildings come from the generator in `3d-experiments/`, landmarks from
+[`3d-experiments/landmarks/`](3d-experiments/landmarks/README.md).
 
 [`docs/architecture.md`](docs/architecture.md) shows what this means in the code.
 
@@ -53,19 +54,21 @@ dotnet test ColomboFolk.slnx
 python3 tests/test_asset_agent.py      # the painting agent, without network or cost
 ```
 
-## Rebuild the map
+## Make the city
 
-Only needed when the region, the OpenStreetMap data or the drawing changes. Needs
-`osmium-tool` (`brew install osmium-tool`) and `shapely` 2 (`pip install shapely`).
+The last step is needed once after cloning, because the 3D city is not in git (110 MB). The
+others only when the region, the OpenStreetMap data or the drawing changes. Needs
+`osmium-tool` (`brew install osmium-tool`) and `pip install shapely numpy jsonschema`.
 
 ```bash
 scripts/download-osm.sh              # once: Geofabrik Sri Lanka extract, ~145 MB
 scripts/clip-region.sh               # cut it down to the region
 python3 scripts/extract-features.py  # sort it into data/region/features/*.geojson
-python3 scripts/generate-map.py      # draw web/wwwroot/map/ and web/Data/world.json
+python3 scripts/generate-map.py      # web/Data/world.json, and the studio's flat map in web/wwwroot/map/
+python3 scripts/generate-city.py     # the 3D city: web/wwwroot/city/ and web/Data/city.json
 ```
 
-Restart the app afterwards: it reads `world.json` at startup. Colours, zoom limits and
+Restart the app afterwards: it reads `world.json` and `city.json` at startup. Colours, zoom limits and
 minimum road widths need no rebuild; [`docs/map.md`](docs/map.md) says where each is set.
 
 ## Region
@@ -86,7 +89,7 @@ file and rebuild.
 web/                  the app (ASP.NET Core, Liquid templates, htmx)
 tests/                tests that run the app in memory
 scripts/              the offline map pipeline (Python)
-data/landmarks.json   the few buildings shown, by OpenStreetMap id
+data/landmarks.json   names and texts of landmarks, by OpenStreetMap id
 data/slots/           what the studio was asked to paint, one Markdown file each
 data/region/          boundary, clipped extract, extracted layers
 data/osm/             country extract

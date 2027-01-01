@@ -149,7 +149,8 @@ public sealed class StudioTests : IClassFixture<WebApplicationFactory<Program>>,
         using var app = _app.WithWebHostBuilder(host => host.UseEnvironment("Production"));
         var client = app.CreateClient();
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/studio")).StatusCode);
-        Assert.DoesNotContain("/studio", await client.GetStringAsync("/"));
+        Assert.DoesNotContain("href=\"/studio", await client.GetStringAsync("/"));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/settings/side", null)).StatusCode);
     }
 
     private static async Task<string> Finished(HttpClient client, string slug)

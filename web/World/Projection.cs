@@ -19,7 +19,7 @@ public readonly record struct Ground(double East, double North)
 }
 
 /// <summary>GPS position to metres from the map origin (UTM zone 44N). The same formulas
-/// as scripts/geo_transform.py and wwwroot/js/projection.js: change all three together.</summary>
+/// as scripts/geo_transform.py and wwwroot/js/studio/projection.js: change all three together.</summary>
 public sealed class Projection(double originE, double originN)
 {
     private const double A = 6378137, F = 1 / 298.257223563, K0 = 0.9996, Lon0 = 81, FalseEasting = 500000;

@@ -1,6 +1,6 @@
 # Textures
 
-15 materials made from 13 free textures by [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com). All are CC0: free for any use, no credit needed.
+21 materials made from 17 free textures by [ambientCG](https://ambientcg.com) and [Poly Haven](https://polyhaven.com). All are CC0: free for any use, no credit needed.
 
 `textures.json` lists them: where each comes from, its real size in metres, and what it is for.
 
@@ -39,6 +39,7 @@ If the source has no occlusion, it is worked out from the height map.
    | `joints` | cuts joints: blocks across, courses, width in metres, shift of every second course (0.5 for brickwork, 0 for tiles) |
    | `alpha` | see-through, for stains |
    | `fallen` | ragged holes in plaster with this material inside |
+   | `banded` | bands of white plaster across brick: their share of the height |
    | `baked` | only used inside the kit pictures, so no copy for the browser |
 
 3. Run `prepare.py`, and look at it in the [gallery](../../README.md#try-it). Move the light to judge the relief, and view each map by itself.

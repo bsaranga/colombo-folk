@@ -198,7 +198,7 @@ def parameters():
     def usual(path):
         """What each type does if nothing is said."""
         out = []
-        for kind in ("civic", "shophouse", "bungalow"):
+        for kind in TYPES:
             value = TYPES[kind]["any"]
             for key in path:
                 value = value.get(key, {}) if isinstance(value, dict) else {}
@@ -223,11 +223,11 @@ def parameters():
     for name, s in SCHEMA["properties"].items():
         (groups if s.get("type") == "object" else top).append((name, s))
     lines = ["# Parameters", "", "Made from `recipe.schema.json` and `types.json` by `python3 generate.py docs`. Do not edit.", "",
-             "Only `schemaVersion`, `type` and `plan.outline` are required. The last three columns show what each type uses if you leave a parameter out; \"a / b\" and \"1 to 2\" are chosen by the seed. "
+             "Only `schemaVersion`, `type` and `plan.outline` are required. The last columns show what each type uses if you leave a parameter out; \"a / b\" and \"1 to 2\" are chosen by the seed. "
              "Styles change some of these: see `types.json`.", ""]
 
     def table(rows, prefix=()):
-        lines.extend(["| Parameter | Values | Meaning | civic | shophouse | bungalow |", "|---|---|---|---|---|---|"])
+        lines.extend(["| Parameter | Values | Meaning | " + " | ".join(TYPES) + " |", "|---|---|---|" + "---|" * len(TYPES)])
         for name, s in rows:
             lines.append("| " + " | ".join([f"`{name}`", allowed(s), s.get("description", ""), *usual((*prefix, name))]) + " |")
         lines.append("")

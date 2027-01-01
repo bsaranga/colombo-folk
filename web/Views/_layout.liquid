@@ -9,12 +9,11 @@
   <link rel="icon" href="data:,">
   <style>{{ colours | raw }}</style>
   <link rel="stylesheet" href="{{ '/css/site.css' | asset }}">
-  <link rel="stylesheet" href="{{ '/css/ground.css' | asset }}">
-  <link rel="stylesheet" href="{{ '/css/map.css' | asset }}">
+  <link rel="stylesheet" href="{{ '/css/city.css' | asset }}">
   <script src="{{ '/js/htmx-4.0.2.min.js' | asset }}" defer></script>
   <script type="importmap">{{ modules.ImportMap | raw }}</script>
-  {% for url in modules.Urls %}<link rel="modulepreload" href="{{ url }}">
-  {% endfor %}<script type="module" src="{{ '/js/main.js' | asset }}"></script>
+  {% if content contains "<city-scene" %}{% for url in modules.Urls %}<link rel="modulepreload" href="{{ url }}">
+  {% endfor %}<script type="module" src="{{ '/js/main.js' | asset }}"></script>{% endif %}
 </head>
 <body hx-status:4xx:inherited="swap:none push:false" hx-status:5xx:inherited="swap:none push:false">
 {{ content | raw }}

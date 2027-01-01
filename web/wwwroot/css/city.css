@@ -1,0 +1,17 @@
+/* The city in 3D. <city-scene> adds the canvas and moves the signs. */
+city-scene { display: contents; }
+city-scene canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+city-scene canvas:active { cursor: grabbing; }
+.sign {
+  position: fixed; left: 0; top: 0; padding: 3px 8px; white-space: nowrap;
+  font: 600 11px system-ui, sans-serif; text-decoration: none;
+  color: var(--map-label); background: var(--map-label-halo); border-radius: 6px;
+}
+.sign[aria-current] { background: var(--map-accent); }
+.sign:not(.placed) { visibility: hidden; }
+
+/* Without JavaScript there is no city to see, but its places can still be opened. */
+@media (scripting: none) {
+  #signs { position: fixed; inset: 70px 12px auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  .sign, .sign:not(.placed) { position: static; visibility: visible; }
+}

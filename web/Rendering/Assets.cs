@@ -27,11 +27,14 @@ public sealed class Assets(IWebHostEnvironment env)
     }
 
     /// <summary>Our JavaScript modules. They import each other by plain address; the import
-    /// map leads the browser to the current version of each.</summary>
+    /// map leads the browser to the current version of each. Urls are those the
+    /// city needs; the studio brings its own.</summary>
     public Modules Modules()
     {
         var urls = Scripts("/js").Where(path => !path.Contains("htmx")).Order(StringComparer.Ordinal).ToDictionary(path => path, Url);
-        return new(JsonSerializer.Serialize(new { imports = urls }), [.. urls.Values]);
+        var city = urls.Where(url => !url.Key.StartsWith("/js/studio/")).Select(url => url.Value).ToList();
+        urls["three"] = urls["/js/three/build/three.module.js"];
+        return new(JsonSerializer.Serialize(new { imports = urls }), city);
     }
 
     private IEnumerable<string> Scripts(string folder) => env.WebRootFileProvider.GetDirectoryContents(folder).SelectMany(file =>

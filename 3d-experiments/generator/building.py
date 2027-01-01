@@ -14,7 +14,7 @@ import random
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import LineString, Polygon, box as rectangle
+from shapely.geometry import LineString, Point, Polygon, box as rectangle
 from shapely.ops import unary_union
 
 import geometry as geo
@@ -56,6 +56,20 @@ class Side:
 
 class Building:
     def __init__(self, recipe, level="near"):
+        self.prepare(recipe, level)
+        self.lay_out()
+        if recipe["type"] == "canopy":
+            self.canopy()
+            return
+        self.storeys()
+        self.verandahs()
+        self.roof()
+        self.portico()
+        self.tower()
+        self.turrets()
+
+    def prepare(self, recipe, level):
+        """Colours and materials, and an empty mesh."""
         self.r, self.level, self.near, self.mesh = recipe, level, level == "near", Mesh()
         self.dice = lambda what: random.Random(f"{recipe['seed']}:{what}")
         self.wear = WEAR[recipe["condition"]]
@@ -65,14 +79,10 @@ class Building:
         self.ink = {"walls": faded(linear(c["walls"]), self.wear * .22), "trim": faded(linear(c["trim"]), self.wear * .22), "joinery": faded(linear(c["joinery"]), self.wear * .3),
                     "roof": linear(c["roof"]) * (1 - .3 * self.wear), "plain": WHITE, "stone": WHITE * .95}
         self.plaster = {"damaged": "plaster-worn", "worn": "plaster-worn", "derelict": "plaster-worn"}.get(recipe["condition"], "plaster")
+        if recipe["walls"]["finish"] == "stone":
+            self.plaster = "ashlar"
         self.tiles = "roof-" + recipe["roof"]["tiles"]
         self.standing = []                                # where columns are, so that corners get only one
-        self.lay_out()
-        self.storeys()
-        self.verandahs()
-        self.roof()
-        self.portico()
-        self.tower()
 
     # --- the plan ------------------------------------------------------------------------------------
     def lay_out(self):
@@ -164,8 +174,8 @@ class Building:
     def surface(self, ground=False):
         """Material and colour of a wall."""
         w = self.r["walls"]
-        if w["finish"] == "brick":
-            return "brick", WHITE
+        if w["finish"] in ("brick", "banded"):
+            return "brick-banded" if w["finish"] == "banded" else "brick", WHITE
         if ground and w["ground"] == "jointed":
             return "plaster-jointed", self.ink["trim"] * .96
         return self.plaster, self.ink["walls"]
@@ -173,7 +183,7 @@ class Building:
     def part(self, name, side, s, z, t=0.0, scale=1.0, tall=None, turn=0):
         """Put a kit part on a wall, its origin at (s, z) and t metres in front. `tall` stretches a column."""
         part = PARTS[name]
-        shapes = part.get("card") if not self.near and name != "vent" else None      # the ventilator is simple as it is
+        shapes = part.get("card") if not self.near and name not in ("vent", "fan") else None     # simple as they are, and not rectangles
         faces = shapes or part["low"]
         kinds = [(slot, np.array(f["at"]), np.array(f["normal"]), f) for slot, f in faces.items()]
         turns = [turn]
@@ -196,7 +206,7 @@ class Building:
                 d, n = side.d, side.n
                 place = np.column_stack([o[0] + (x * d[0] - y * n[0]) * scale, o[1] + (x * d[1] - y * n[1]) * scale, o[2] + at[:, 2] * scale])
                 points = np.column_stack([nx * d[0] - ny * n[0], nx * d[1] - ny * n[1], normal[:, 2]])
-                self.mesh.add("kit", place, points, face["uv"], self.ink[slot], face["index"])
+                self.mesh.add(part.get("sheet", "kit"), place, points, face["uv"], self.ink[slot], face["index"])
 
     def run(self, name, path, z, closed=False, colour=None, out=0.0, only_near=False):
         """Sweep a moulding along a path in plan, outside on the right."""
@@ -287,9 +297,11 @@ class Building:
         scale = min(1.15 if p["kind"] != "shop" else 1.0, (tall - .32) / high, (width - .12) / p["width"])
         return scale if scale > .62 else 0
 
-    def choose_part(self, i, wall, middle, sheltered, dice):
+    def choose_part(self, i, wall, k, count, sheltered, dice):
         windows, shops = self.r["windows"], self.r["shops"]
-        street = wall.role == "front"
+        street, middle = wall.role == "front", k == count // 2
+        if i == 0 and shops["front"] and shops["goods"]:
+            return "door-goods" if wall.role in ("front", "rear") and (k - count // 2) % 2 == 0 else windows["ground"]
         if i == 0 and shops["front"] and street:
             return "shop-open" if dice.random() < shops["open"] else "shop-planks"
         if wall.main and middle and self.r["door"] != "none":
@@ -300,7 +312,7 @@ class Building:
         if sheltered:
             return windows["verandah"]
         if street:
-            return windows["ground" if i == 0 else "upper"]
+            return windows["ground" if i == 0 else "best" if i == 1 else "upper"]
         if i == 0 and wall.role == "rear" and middle:
             return "door-plain"
         return windows["side"]
@@ -318,11 +330,14 @@ class Building:
                     if not wall.shared:
                         middles, width = self.bays(side, wall)
                         for k, s in enumerate(middles):
-                            name = self.choose_part(i, wall, k == len(middles) // 2, sheltered, dice)
+                            name = self.choose_part(i, wall, k, len(middles), sheltered, dice)
                             if name == "none":
                                 continue
                             scale = self.fits(name, width, z1 - self.z[i] - (SLAB if sheltered else 0), sheltered)
-                            if not scale and name != "window-barred" and PARTS[name]["kind"] == "window":
+                            if not scale and name == "window-venetian":
+                                name = self.r["windows"]["upper"]
+                                scale = self.fits(name, width, z1 - self.z[i]) if name != "none" else 0
+                            if not scale and name not in ("window-barred", "none") and PARTS[name]["kind"] in ("window", "door"):
                                 name = "window-barred"
                                 scale = self.fits(name, width, z1 - self.z[i])
                             if not scale:
@@ -367,7 +382,7 @@ class Building:
 
     def fallen_plaster(self, side, z0, z1, holes):
         """Patches where brick shows, clear of the openings."""
-        if self.wear < .8 or self.r["walls"]["finish"] == "brick":
+        if self.wear < .8 or self.r["walls"]["finish"] != "limewash":
             return
         dice = self.dice(f"fallen.{side.wall.key}.{z0:.1f}")
         taken = [rectangle(s - w * .75 - .1, sill - .3, s + w * .75 + .1, sill + h + .4) for s, sill, w, h, _ in holes]
@@ -419,10 +434,10 @@ class Building:
             if not last and not self.dutch:
                 for path, closed in self.runs(outline, open_air):
                     self.run("string", path, self.z[i + 1] - .1, closed)
-            if last and (self.r["roof"]["shape"] == "parapet" or not self.dutch):
+            if last and (self.r["roof"]["shape"] in ("parapet", "mansard") or not self.dutch):
                 eaves, _ = self.eaves_line()
                 if outline is eaves or outline in self.eaves_line()[1]:
-                    big = self.r["roof"]["shape"] == "parapet"
+                    big = self.r["roof"]["shape"] in ("parapet", "mansard")
                     for path, closed in self.runs(outline, lambda w: not w.shared):
                         self.run("cornice" if big else "cornice-plain", path, self.top - (.62 if big else .42), closed)
         if self.r["walls"]["corners"] == "none":
@@ -789,8 +804,11 @@ class Building:
         deepest = geo.roof_depth(line, courts)
         pitch = min(r["pitch"], max(17, math.degrees(math.atan(HIGHEST_ROOF / deepest))))
         self.slope, self.ridge = math.tan(math.radians(pitch)), self.top
-        if r["shape"] == "parapet":
+        if r["shape"] == "parapet" or r["shape"] == "mansard" and deepest < 3:
             self.parapet_roof(line, courts)
+            return
+        if r["shape"] == "mansard":
+            self.mansard(line, courts)
             return
         over = r["overhang"]
         ends = geo.gable_ends(line, courts)
@@ -849,6 +867,189 @@ class Building:
             self.gable_wall(main, s0, s1, self.top, wanted, self.slope, over, out=.06)
             self.cross_roof(main, s0 + .1, s1 - .1, self.top, 0, pitch, "gable")
         self.vents(crests, base)
+        if r["lantern"]:
+            self.lantern(crests, base)
+
+    def lantern(self, crests, base):
+        """A raised strip along the longest ridge, open at its sides, with a small roof of its own."""
+        level = [(p, q, f) for p, q, f, g in crests if abs(f.rise(p) - f.rise(q)) < .05 and math.dist(p, q) > 6]
+        if not level:
+            return
+        p, q, f = max(level, key=lambda c: math.dist(c[0], c[1]))
+        side, z, half, size = Side(p, q), base + f.rise(p) * self.slope, .8, SIZES[self.tiles]
+        s0, s1, top = 1.4, side.long - 1.4, z + .62
+        self.block(side, s0, s1, -half, half, z - half * self.slope - .1, top, "lead", self.ink["joinery"] * .8, "bt")
+        for e in (-1, 1):
+            corners = [side.at(s, t, h) for s, t, h in ((s0 - .25, e * (half + .25), top - .05), (s1 + .25, e * (half + .25), top - .05), (s1 + .25, 0, top + .5), (s0 - .25, 0, top + .5))]
+            uv = [(s0 / size, 0), (s1 / size, 0), (s1 / size, 1.2 / size), (s0 / size, 1.2 / size)]
+            order = (0, 1, 2, 3) if e > 0 else (1, 0, 3, 2)
+            self.mesh.quad(self.tiles, [corners[i] for i in order], [uv[i] for i in order], self.ink["roof"] * .92)
+        for s in (s0, s1):                                # its two small gables
+            way = [side.at(s, half, top), side.at(s, 0, top + .44), side.at(s, -half, top)]
+            way = way if s == s0 else way[::-1]
+            out = np.array((*side.d, 0)) * (-1 if s == s0 else 1)
+            self.mesh.add("lead", way, [out] * 3, [(0, 0), (.4, .2), (.8, 0)], self.ink["joinery"] * .8, [[0, 1, 2]])
+
+    def mansard(self, line, courts):
+        """A steep storey of slates with dormers, and a flat lead roof on top behind an iron cresting."""
+        rise, slope = 3.3, math.tan(math.radians(72))
+        edge, holes = line.inset(lambda w: .1 if w.shared else -.12), [c.inset(lambda w: -.12) for c in courts]
+        base = self.top + .05
+        faces, flat = geo.roof(edge, holes, rise / slope)
+        size, steep = SIZES[self.tiles], math.hypot(1, slope)
+        for f in faces:
+            self.mesh.area(self.tiles, f.area, lambda p: (*p, base + f.rise(p) * slope), lambda p: (dot(sub(p, f.a), f.d) / size, f.rise(p) * steep / size), self.ink["roof"])
+        self.slope, self.ridge = slope, base + rise
+        for part in getattr(flat, "geoms", [flat]) if flat is not None else ():
+            self.floor(part, self.ridge, "lead", WHITE * .55)
+            for loop in (part.exterior, *part.interiors):
+                corners = list(loop.coords)[:-1]
+                for p, q in zip(corners, corners[1:] + corners[:1]):
+                    if self.near and math.dist(p, q) > .6:
+                        self.strip("railing-iron", Side(p, q), 0, math.dist(p, q), 0, self.ridge - .1, WHITE * .5)
+                        self.run("rail", [p, q], self.ridge - .1)
+        for outline in (line, *courts):
+            for a, b, w in outline.edges():
+                side = Side(a, b, w)
+                middles, width = self.bays(side, w)
+                if w.shared or not middles:
+                    continue
+                every = 1 if width > 3.4 or w.role == "court" else 2
+                for s in middles[(len(middles) // 2) % every::every]:
+                    if 1.6 < s < side.long - 1.6:
+                        self.part("dormer", side, s, self.top + .12, -.12, .95)
+
+    def lathe(self, material, x, y, profile, colour, sides=16, seams=0, start=0.0):
+        """A shape turned around (x, y): [(radius, height)] from the bottom up. seams: how often the picture goes round."""
+        size, around = SIZES.get(material, 1), np.linspace(0, math.tau, sides + 1) + start
+        turns = seams or max(1, round(math.tau * max(r for r, _ in profile) / size))
+        ring, leans, gone = np.column_stack([np.cos(around), np.sin(around)]), [], 0
+        pairs = [(p, q) for p, q in zip(profile, profile[1:]) if math.dist(p, q) > 1e-6]
+        for (r0, z0), (r1, z1) in pairs:
+            long = math.hypot(r1 - r0, z1 - z0)
+            leans.append(((z1 - z0) / long, (r0 - r1) / long))
+        for k, ((r0, z0), (r1, z1)) in enumerate(pairs):
+            far = gone + math.hypot(r1 - r0, z1 - z0)
+            ends = []
+            for other in (k - 1, k + 1):                  # round over gentle bends, keep sharp ones
+                n = leans[k]
+                if 0 <= other < len(leans) and dot(n, leans[other]) > .8:
+                    n = (n[0] + leans[other][0], n[1] + leans[other][1])
+                ends.append((n[0] / math.hypot(*n), n[1] / math.hypot(*n)))
+            at = np.vstack([np.column_stack([ring * r + (x, y), np.full(sides + 1, z)]) for r, z in ((r0, z0), (r1, z1))])
+            normal = np.vstack([np.column_stack([ring * n[0], np.full(sides + 1, n[1])]) for n in ends]) if sides > 8 else None
+            u = np.linspace(0, turns, sides + 1)
+            uv = np.vstack([np.column_stack([u, np.full(sides + 1, v / size)]) for v in (gone, far)])
+            one = np.arange(sides)
+            index = np.vstack([np.column_stack([one, one + 1, one + sides + 2]), np.column_stack([one, one + sides + 2, one + sides + 1])])
+            index = index[[r > 1e-4 for r in [r0] * sides + [r1] * sides]]       # none where it ends in a point
+            if normal is None:                            # few sides: show the edges
+                for i in range(sides):
+                    self.mesh.quad(material, [at[i], at[i + 1], at[i + sides + 2], at[i + sides + 1]], [uv[i], uv[i + 1], uv[i + sides + 2], uv[i + sides + 1]], colour)
+            else:
+                self.mesh.add(material, at, normal, uv, colour, index)
+            gone = far
+
+    def dome(self, x, y, z, radius, height=None, colour="#7fa393", sides=None, ribs=True, finial=1.0, material="lead"):
+        """A dome on a low ring, with a spike."""
+        height, sides, colour = height or radius * 1.05, sides or (24 if self.near else 12), linear(colour)
+        steps = 7 if self.near else 4
+        self.lathe(material, x, y, [(radius * math.cos(math.pi / 2 * i / steps), z + height * math.sin(math.pi / 2 * i / steps)) for i in range(steps)] + [(radius * .07, z + height)], colour, sides)
+        if finial:
+            self.part("finial", Side((x, y), (x + 1, y)), 0, z + height - .1, 0, finial)
+
+    def spire(self, x, y, z, radius, height, colour=None, sides=8, finial=.8, material="roof-slate"):
+        """A pointed roof that flares a little at its foot."""
+        self.lathe(material, x, y, [(radius * 1.12, z), (radius * .82, z + height * .14), (radius * .03, z + height)], self.ink["roof"] if colour is None else colour, sides, start=math.pi / sides)
+        if finial:
+            self.part("finial", Side((x, y), (x + 1, y)), 0, z + height - .15, 0, finial)
+
+    def turret(self, x, y, radius, floors, hidden=None, kind="dome", start=0.0, colour="#7fa393", window="window-arch", rise=None):
+        """Eight walls around (x, y), with windows where they stand free of `hidden`. floors: heights from the ground up."""
+        corner = [(x + radius * math.cos(start + math.tau * (k + .5) / 8), y + radius * math.sin(start + math.tau * (k + .5) / 8)) for k in range(8)]
+        for i, (z0, z1) in enumerate(zip(floors, floors[1:])):
+            top = i == len(floors) - 2
+            for k in range(8):
+                side = Side(corner[k], corner[(k + 1) % 8], Wall(key=f"turret{k}"))
+                middle = side.at(side.long / 2, .05, 0)[:2]
+                if not top and hidden is not None and hidden.contains(Point(middle)):
+                    continue
+                material, paint = self.surface(i == 0)
+                scale = min(1.0, (side.long - .25) / PARTS[window]["width"], (z1 - z0 - .9) / (PARTS[window]["opening"][1] + PARTS[window]["top"]))
+                holes, sill = [], z0 + min(.9, (z1 - z0) * .2)
+                if scale > .45:
+                    w, h, head = PARTS[window]["opening"]
+                    holes.append((side.long / 2, sill, w * scale, h * scale, head))
+                    self.part(window, side, side.long / 2, sill, scale=scale)
+                self.wall(side, z0, z1, holes, material, paint)
+            if not top:
+                self.run("string", corner, z1 - .12, True)
+        z = floors[-1]
+        self.run("cornice", corner, z - .62, True)
+        self.lathe("lead", x, y, [(radius + .35, z + .04), (radius * .9, z + .22)], WHITE * .6, 8, start=start + math.pi / 8)
+        if kind == "spire":
+            self.spire(x, y, z + .1, radius * .97, rise or radius * 2.5)
+        else:
+            self.lathe(self.plaster, x, y, [(radius * .86, z + .1), (radius * .86, z + .7), (radius * .95, z + .78)], self.ink["trim"], 16 if self.near else 8, start=start + math.pi / 8)
+            self.dome(x, y, z + .75, radius * .9, rise or radius * 1.15, colour, finial=.9)
+
+    def turrets(self):
+        kind = self.r["turrets"]
+        if kind == "none":
+            return
+        line, n = self.site, len(self.site)
+        body, radius = line.polygon(), 2.1 + .22 * (len(self.z) - 1)
+        for k in range(n):
+            one, two = Side(*line.edge(k - 1), line.walls[k - 1]), Side(*line.edge(k), line.walls[k])
+            if geo.cross(one.d, two.d) < .7 or "front" not in (one.wall.role, two.wall.role) or one.wall.shared or two.wall.shared or min(one.long, two.long) < radius * 3.2:
+                continue
+            inwards = unit((0, 0), (-one.n[0] - two.n[0], -one.n[1] - two.n[1]))
+            x, y = along(line.points[k], inwards, radius * .78)
+            floors = [0, *self.z[1:], self.top + (3.5 if self.r["roof"]["shape"] == "mansard" else 2.9)]
+            self.turret(x, y, radius, floors, body, kind, math.atan2(two.d[1], two.d[0]))
+
+    # --- platforms --------------------------------------------------------------------------------------------------------------------
+    def canopy(self):
+        """Open roofs side by side on rows of iron columns, along the longer way of the outline."""
+        wide, deep = self.size
+        long, across, turn = (wide, deep, False) if wide >= deep else (deep, wide, True)
+        spot = lambda s, t: (t, -s) if turn else (s, t)   # s along the ridge, t across
+        spans = max(1, round(across / 11))
+        each, slope, top, size = across / spans, math.tan(math.radians(self.r["roof"]["pitch"])), self.top, SIZES[self.tiles]
+        self.slope, rise = slope, each / 2 * slope
+        for k in range(spans):
+            t0 = -across / 2 + k * each
+            for a, b, flip in ((t0, t0 + each / 2, False), (t0 + each, t0 + each / 2, True)):
+                share = .72                               # the top of each slope is glass
+                mid, length = a + (b - a) * share, math.hypot(each / 2, rise)
+                for material, p, q, u, v, paint in ((self.tiles, a, mid, 0, share, self.ink["roof"]), ("glazing", mid, b, share, 1, WHITE)):
+                    lift = lambda t: top + abs(t - a) * slope
+                    s0, s1 = (-long / 2, long / 2) if not flip else (long / 2, -long / 2)
+                    corners = [(*spot(s0, p), lift(p)), (*spot(s1, p), lift(p)), (*spot(s1, q), lift(q)), (*spot(s0, q), lift(q))]
+                    scale = SIZES[material]
+                    uv = [(s0 / scale, u * length / scale), (s1 / scale, u * length / scale), (s1 / scale, v * length / scale), (s0 / scale, v * length / scale)]
+                    self.mesh.quad(material, corners, uv, paint)
+                    self.mesh.quad("lead", [(x, y, z - .05) for x, y, z in corners[::-1]], uv[::-1], WHITE * .5)
+            for s, way in ((-long / 2, -1), (long / 2, 1)):       # a glazed gable at each end
+                ends = [spot(s, t0), spot(s, t0 + each)]
+                outwards = (sub(spot(1, 0), spot(0, 0))[0] * way, sub(spot(1, 0), spot(0, 0))[1] * way)
+                side = Side(*ends)
+                side = side if dot(side.n, outwards) > 0 else Side(*ends[::-1])
+                face = Polygon([(0, top), (each, top), (each / 2, top + rise)])
+                self.mesh.area("glazing", face, lambda p: side.at(p[0], .01, p[1]), lambda p: (p[0] / 2, p[1] / 2), WHITE, normal=(*side.n, 0))
+                self.block(side, 0, each, -.12, .1, top - .35, top + .05, "lead", self.ink["joinery"], "k")
+        count = max(2, round((long - 1) / 6.2) + 1)
+        line = Side(spot(-long / 2, 0), spot(long / 2, 0))
+        way = 1 if dot(line.n, sub(spot(0, 1), spot(0, 0))) > 0 else -1
+        for k in range(spans + 1):
+            t = way * (-across / 2 + k * each + (.5 if k == 0 else -.5 if k == spans else 0))
+            self.block(line, 0, long, t - .1, t + .1, top - .32, top, "lead", self.ink["joinery"])
+            if k in (0, spans):
+                edge = [line.at(s, t, 0)[:2] for s in (0, long)]
+                self.strip("valance", Side(*(edge if (t > 0) else edge[::-1])), 0, long, 0, top - .72)
+            for i in range(count):
+                self.part("column-iron", line, .5 + (long - 1) * i / (count - 1), 0, t, 1, top - .3)
+        self.ridge = top + rise
 
     def soffit(self, path, closed, reach, drop):
         if not self.near:
@@ -873,7 +1074,8 @@ class Building:
         up, t = np.cross(r, d), TRIMS["ridge"]
         for (o0, h0), (o1, h1), v0, v1 in zip(t["profile"], t["profile"][1:], t["v"], t["v"][1:]):
             low, high = r * o0 + up * h0, r * o1 + up * h1
-            self.mesh.quad("trim", [p + low, q + low, q + high, p + high], [(0, v0), (long / 4, v0), (long / 4, v1), (0, v1)], self.ink["roof"])
+            clay = self.tiles in ("roof-round", "roof-flat")                 # slate and iron have a strip of lead instead
+            self.mesh.quad("trim" if clay else "lead", [p + low, q + low, q + high, p + high], [(0, v0), (long / 4, v0), (long / 4, v1), (0, v1)], self.ink["roof"] * (1 if clay else .45))
 
     def vents(self, crests, base):
         level = [(p, q, f) for p, q, f, g in crests if abs(f.rise(p) - f.rise(q)) < .05 and math.dist(p, q) > 2.5]

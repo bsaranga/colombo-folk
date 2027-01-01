@@ -9,6 +9,10 @@ data/osm/*.osm.pbf
 .scratchpad/
 .claude/settings.local.json
 
+# the 3D city, made by scripts/generate-city.py
+web/wwwroot/city/
+web/Data/city.json
+
 # templates and raw paintings from the studio
 data/slots/work/
 

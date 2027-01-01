@@ -1,20 +1,25 @@
 # The map
 
-Two SVGs stacked on top of each other and moved by the same camera:
+The ground of the game comes from real map data, which `scripts/generate-map.py` reads. It is
+drawn twice: in 3D for players (`scripts/generate-city.py`, [architecture.md](architecture.md#the-3d-city)),
+and as a flat map for the [studio](studio.md). Coordinates, features, `Start` and the ground colours
+below are the same for both. The rest is about the flat map.
+
+It is two SVGs stacked on top of each other and moved by the same camera:
 
 - **The ground** comes from tiles in `web/wwwroot/map/`, generated offline.
 - **The game world** is rendered by the server into the page
-  (`web/Views/map.liquid`) from `web/Data/world.json`. Each landmark is a link.
+  (`web/Views/studio/map.liquid`) from `web/Data/world.json`. Each landmark links to the city.
 
 The first view always shows 500 m of ground across the screen, whatever the device; the
 height follows from its shape. `Start` in `web/appsettings.json` sets the width and the
-middle. A place opened by its own address is shown at the same width.
+middle.
 
 Players can zoom in until 100 m of ground reaches across the screen, and out until 75% of
 the map's area is on screen (`Zoom` in `web/appsettings.json`). The view stops at the edges
 of the map. Where the map is smaller than the screen, as on an upright phone, it is centred.
 
-Drag to pan, scroll or pinch to zoom, click or tap a landmark to select it.
+Drag to pan, scroll or pinch to zoom, click or tap a landmark to open it in the city.
 Drag or click the minimap to move the map.
 From the keyboard: `+`, `-`, Tab to a landmark, Enter, Escape.
 
@@ -59,7 +64,7 @@ latitude, longitude  (WGS84)
 - A wall square to the grid runs at 35.3 degrees on screen.
 - It reverses exactly: `e = (x / ACROSS − y / UP) / 2`, `n = (−x / ACROSS − y / UP) / 2`.
 
-The maths is in `scripts/geo_transform.py` (Python) and `web/wwwroot/js/projection.js`
+The maths is in `scripts/geo_transform.py` (Python) and `web/wwwroot/js/studio/projection.js`
 (browser, for the coordinate readout). Change them together. The server's copy
 is `web/World/Projection.cs`, which places buildings; a test checks it agrees.
 Changing the angle also means redrawing every building picture.

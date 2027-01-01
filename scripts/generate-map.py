@@ -146,8 +146,9 @@ class Ground:
     areas:  class -> polygon, in drawing order
     lines:  (class, style) -> lines, in drawing order"""
 
-    def __init__(self, project, region):
-        self.region = region
+    def __init__(self, project, region, without=lambda tags: False):
+        """without: says of a road's tags whether to leave it out."""
+        self.region, self.without = region, without
         self.land = project(load("land")[0])
         water = load("water")
         self.sea = unary_union([project(f) for f in water if f["properties"]["kind"] == "sea"])
@@ -180,6 +181,8 @@ class Ground:
         levels, plazas = defaultdict(lambda: defaultdict(list)), []
         for f in load("roads"):
             tags, geom = f["properties"], project(f)
+            if self.without(tags):
+                continue
             if parts(geom, "Polygon"):
                 plazas.append(geom)
                 continue

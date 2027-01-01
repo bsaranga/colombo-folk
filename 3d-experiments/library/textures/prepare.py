@@ -142,7 +142,37 @@ def fallen(base, normal, orm):
     return np.dstack([base, alpha])
 
 
+def banded(base, normal, orm, share):
+    """A band of plaster across the lower part of the picture, standing out a little from the bricks."""
+    other = [pixels(READY / f"plaster_{kind}.png") for kind in ("base", "normal", "orm")]
+    rows = np.arange(PX)
+    white = (rows > PX * .08) & (rows < PX * (.08 + share))
+    for own, plaster in zip((base, normal, orm), other):
+        own[white] = np.float32(plaster.reshape(own.shape) if plaster.shape == own.shape else plaster)[white]
+    for row, tilt in ((int(PX * .08), .75), (int(PX * (.08 + share)), -.75)):                # its two edges
+        normal[max(0, row - 3):row + 3] = (.5, .5 + tilt * .45, .75)
+        orm[max(0, row - 6):row + 6, :, 0] *= .7
+    return base
+
+
+def glazing(size):
+    """Panes of half a metre by one in white iron bars, drawn here. Each pane differs a little."""
+    dice = np.random.default_rng(5)
+    v, u = np.mgrid[0:PX, 0:PX] / PX * size
+    bar = lambda t, step, half: np.clip((half - np.abs(t - np.round(t / step) * step)) * PX / size + .5, 0, 1)
+    thick = np.maximum(bar(u, size, .05), np.maximum(bar(u, .5, .022), bar(v, 1, .022)))
+    pane = dice.random((PX, PX))[(v // 1).astype(int), (u // .5).astype(int)]
+    glass = np.float32([.10, .17, .18]) * (.75 + .6 * pane)[..., None]
+    base = glass * (1 - thick)[..., None] + np.float32([.80, .80, .75]) * thick[..., None]
+    down, across = np.gradient(gaussian_filter(thick, 1.2, mode="wrap"))
+    slope = np.dstack([-across, down]).astype(np.float32) * 2.2
+    slope += np.dstack([pane - .5, (pane * 7) % 1 - .5]) * .05 * (1 - thick)[..., None]
+    return base, upright(slope), np.dstack([1 - .25 * bar(v, 1, .05), .1 + .05 * pane + .4 * thick, np.zeros((PX, PX))])
+
+
 def prepare(name, how):
+    if how["from"] == "drawn:glazing":
+        return write(name, how, *glazing(how["size"]))
     maps = download(how["from"])
     colour, height = linear(pixels(maps["color"])), pixels(maps["height"], "L")
     if "even" in how:                                     # no blotches that would show the repeat
@@ -178,6 +208,12 @@ def prepare(name, how):
         cut_joints(base, normal, orm, *how["joints"], how["size"])
     if how.get("fallen"):
         base = fallen(base, normal, orm)
+    if how.get("banded"):
+        base = banded(base, normal, orm, how["banded"])
+    return write(name, how, base, normal, orm)
+
+
+def write(name, how, base, normal, orm):
     for kind, data in (("base", base), ("normal", normal), ("orm", orm)):
         image = Image.fromarray((np.clip(data, 0, 1) * 255 + .5).astype(np.uint8))
         image.save(READY / f"{name}_{kind}.png")

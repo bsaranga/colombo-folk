@@ -9,15 +9,14 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
 
 - **Try the plainest thing first:** a link or form, then htmx, then a web component. Move
   on only when the simpler one cannot do the job.
-- **Two JavaScript libraries: htmx for the hypertext, three.js for the 3D city.** three.js
-  is not in the app yet. Before adding another, consider writing the small part we need. If
+- **Two JavaScript libraries: htmx for the hypertext, three.js for the 3D city.** Before adding another, consider writing the small part we need. If
   a library is still the better choice, say why.
 - **No React, no virtual DOM, no client-side store.** That includes wrappers that bring them
   to three.js, such as React Three Fiber.
 - **The server owns the state.** What the player sees and may do next is in the HTML it
   sends. The browser does not keep its own copy of game data or work out the rules.
 - **Cookies are for preferences and settings only,** never for game state. The only one so
-  far is `side`, the side of the city the map is seen from.
+  far is `side`, for the studio: the side of the city its flat map is seen from.
 - **Passing state may live in a component,** such as where the camera is or which tiles have
   loaded. It is lost on reload, and nothing in the game may depend on it.
 - **Use HTTP as designed.** Each thing has its own URL, `GET` never changes anything, and
@@ -32,20 +31,24 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
 | `/places/{slug}` | one place and its neighbours |
 | `/buildings/{slug}` | one building and its neighbours |
 
-`POST /settings/side` changes the side of the city the map is seen from. It sets a cookie
-and answers 303 back to the page the player was on. It is an ordinary form; with htmx, the
-new page's `<city-map>` replaces the old one and keeps looking at the same ground.
+In development there is also `/studio`, which has a flat map to draw on ([studio.md](studio.md)).
 
-Opened directly, each URL is a full page: the map with that panel. When htmx asks
+Opened directly, each URL is a full page: the city with that panel. When htmx asks
 for the same URL it sends `HX-Request-Type: partial` and gets only the panel, since
-the map on screen is still good. Both use the same template, so they cannot drift.
-Links are real links: they can be shared and Back works. Without JavaScript the links and
-an overview of the map still work, but the landmark pictures do not appear.
+the city on screen is still good. Both use the same template, so they cannot drift.
+Links are real links: they can be shared and Back works. Without JavaScript the links
+still work, but there is no city to see.
 
 ## The 3D city
 
-Not built yet. These rules keep three.js a renderer and the server in charge, the same way
-the 2D map works now.
+So far it is Fort and Pettah, made by `scripts/generate-city.py`: generated buildings on their
+real plots, and [landmarks modelled by hand](../3d-experiments/landmarks/README.md). The map shows
+modern Colombo, so `scripts/plots.py` decides what stands on each footprint instead. It keeps
+roads and railways clear, makes goods sheds beside them, rows of shops out of long blocks and grand
+hotels out of towers. Elevated highways are left out. `python3 scripts/test_city.py` checks the plan.
+
+These rules keep three.js a renderer and the server in charge. So far only the landmarks and the buildings from the studio are links. The generated
+buildings are scenery, and nothing changes while you look.
 
 - **The HTML describes the city, three.js draws it.** Everything a player can act on is a
   real link inside one web component, with what is needed to draw it:
@@ -53,11 +56,12 @@ the 2D map works now.
   ```html
   <city-scene>
     <a href="/buildings/pettah-shop" hx-get="/buildings/pettah-shop"
-       data-model="pettah-shop" data-at="412 -96" data-turn="30" data-condition="worn">Pettah shop</a>
+       data-at="412 -96 11 20" data-model="pettah-shop" data-condition="worn">Pettah shop</a>
   </city-scene>
   ```
 
-  The names are a sketch.
+  `data-at` is metres east and north of the map origin, height and radius. The model and the
+  condition are a sketch.
 - **Tapping a building follows its link.** The component finds the building under the finger
   and clicks its `<a>`. htmx loads the panel and changes the URL, so links can be shared, Back
   works, and keyboards and screen readers have the same links.
@@ -69,18 +73,22 @@ the 2D map works now.
 - **No rules in the scene.** It does not know prices, owners or what is allowed. If a building
   looks worn, that is because the HTML says so.
 - **Scenery comes as static files:** ground, roads and street things that nobody can act on,
-  like the map tiles today.
-- **No build step.** three.js is served from our own files, like htmx, and loaded as plain modules.
+  like pictures on a page.
+- **Only what is near is loaded.** Buildings come in squares of 250 m, one file each. A landmark
+  has a simple model, and a detailed one that is fetched when the camera comes close.
+- **No build step.** three.js is served from our own files, like htmx, and loaded as plain
+  modules.
 
 ## Where things go
 
 ```
 web/World/       places and suburbs: data, endpoints, view models
 web/Buildings/   buildings and their pictures
+web/City/        what the page of the 3D city needs
 web/Studio/      drawing slots, and painting them here or with an agent; development only (studio.md)
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
-web/wwwroot/js/  main.js, components/ (web components), projection.js, htmx 4.0.2
+web/wwwroot/js/  main.js, components/ (web components), three/ (r188), htmx 4.0.2, and studio/ for its flat map
 ```
 
 - **View models decide, templates display.** Links and wording come from C#.
@@ -96,21 +104,27 @@ It lives in web components, one per file in `web/wwwroot/js/components/`:
 
 | Element | Does |
 |---|---|
+| `<city-scene start>` | the 3D city: camera, light, loading, and the signs over places; surrounds the page |
+| `<map-focus href>` | points the city at a place while it is on the page |
+
+The studio's flat map has its own, in `web/wwwroot/js/studio/`:
+
+| Element | Does |
+|---|---|
 | `<city-map>` | the camera: pan, zoom, start view, readout; surrounds everything below |
 | `<map-ground>` | loads the ground tiles on screen and joins them |
-| `<map-world>` | landmarks and buildings: pictures, labels, the selected place |
+| `<map-world>` | landmarks and buildings: pictures and labels |
 | `<mini-map>` | the overview; click or drag to move |
-| `<map-focus href>` | points the map at a place while it is on the page |
-| `<slot-outline>` | draws a slot in the studio and writes it into the form |
+| `<slot-outline>` | draws a slot and writes it into the form |
 
 - **The server renders the content; a component adds behaviour to it.** No shadow DOM, so
   htmx, the stylesheets and the server's HTML work inside components as anywhere else.
-- **Parts talk to the map, not to each other.** A part extends `MapPart`, which gives it
+- **The server steers the city with HTML.** A panel that contains `<map-focus>` moves the
+  camera when htmx swaps it in, and lets go when it is swapped out.
+- **Parts of the flat map talk to the map, not to each other.** A part extends `MapPart`, which gives it
   `this.map` and `this.on(...)`, a listener that ends when the element leaves the page.
   The map's methods and events are listed at the top of `city-map.js`.
-- **The server steers the map with HTML.** A panel that contains `<map-focus>` moves the
-  map when htmx swaps it in, and lets go when it is swapped out.
-- **Replacing the whole map** is also fine: target and select `city-map`. The new one looks
+- **Replacing the whole flat map** is also fine: target and select `city-map`. The new one looks
   at the same ground. htmx settling is off (`_layout.liquid`), as it would undo what the
   components set on it.
 - **Not inside SVG.** Browsers do not allow custom elements there, so `<map-world>` looks

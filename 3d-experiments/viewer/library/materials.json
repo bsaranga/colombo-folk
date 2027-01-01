@@ -16,9 +16,33 @@
    "size": 1.4,
    "use": "British red brick walls"
   },
+  "brick-banded": {
+   "size": 1.4,
+   "use": "red brick with bands of white plaster, as on York Street"
+  },
+  "roof-slate": {
+   "size": 3.0,
+   "use": "Welsh slate, for mansards, turrets and grand Victorian roofs"
+  },
+  "roof-iron": {
+   "size": 2.7,
+   "use": "corrugated iron for sheds and platforms; tinted by colours.roof"
+  },
+  "lead": {
+   "size": 2.0,
+   "use": "sheet lead or copper on domes; tinted"
+  },
+  "glazing": {
+   "size": 2.0,
+   "use": "glass in white iron bars, for arcades and train sheds"
+  },
   "stone": {
    "size": 3.0,
    "use": "plinths and steps"
+  },
+  "ashlar": {
+   "size": 2.4,
+   "use": "dressed stone blocks, for the grandest buildings; tinted"
   },
   "roof-round": {
    "size": 2.5,
@@ -27,6 +51,10 @@
   "roof-flat": {
    "size": 2.9,
    "use": "interlocking 'Calicut' tiles, the British-period roof"
+  },
+  "teak": {
+   "size": 0.8,
+   "use": "bare timber: frames, posts, beams"
   },
   "floor-checker": {
    "size": 2.1,

@@ -19,6 +19,21 @@ class BadRecipe(ValueError):
     """Says what is wrong and where, one problem a line."""
 
 
+def merge(low, high):
+    """`high` on top of `low`, key by key."""
+    out = copy.deepcopy(low)
+    for key, value in high.items():
+        plain = isinstance(value, dict) and not {"pick", "between"} & set(value)
+        out[key] = merge(out[key], value) if plain and isinstance(out.get(key), dict) else copy.deepcopy(value)
+    return out
+
+
+del TYPES["about"]
+for kind in TYPES.values():                               # "like": what a type does not say comes from that one
+    if "like" in kind:
+        kind["any"] = merge(TYPES[kind["like"]]["any"], kind["any"])
+
+
 def check(recipe):
     """Raise BadRecipe unless the recipe is sound."""
     problems = [f"{'.'.join(map(str, e.absolute_path)) or 'recipe'}: {e.message}" for e in sorted(CHECKER.iter_errors(recipe), key=lambda e: list(map(str, e.absolute_path)))]
@@ -39,15 +54,6 @@ def check(recipe):
                 problems.append(f"plan.courts.{i}: must lie inside the outline, at least 2 m from the walls")
     if problems:
         raise BadRecipe("\n".join(problems))
-
-
-def merge(low, high):
-    """`high` on top of `low`, key by key."""
-    out = copy.deepcopy(low)
-    for key, value in high.items():
-        plain = isinstance(value, dict) and not {"pick", "between"} & set(value)
-        out[key] = merge(out[key], value) if plain and isinstance(out.get(key), dict) else copy.deepcopy(value)
-    return out
 
 
 def choose(value, seed, path=""):

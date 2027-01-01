@@ -1,5 +1,5 @@
 /* <map-world>: what stands on the ground. Keeps landmarks and buildings in place, loads
-   their pictures, hides labels that would overlap and marks the selected place.
+   their pictures and hides labels that would overlap.
 
    The server draws the <svg> inside it. Each landmark is a link; browsers do not allow
    custom elements inside SVG, so this one looks after all of them. */
@@ -9,13 +9,12 @@ const RETRY = 3000;
 const number = (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0;
 
 export class MapWorld extends MapPart {
-  #world; #markers; #labels; #pictures;
+  #world; #labels; #pictures;
 
   start() {
     const svg = this.querySelector("svg");
     svg.removeAttribute("viewBox");   // from here on the camera does the fitting
     this.#world = svg.querySelector("#world");
-    this.#markers = [...svg.querySelectorAll("a[href]")];
     this.#labels = [...svg.querySelectorAll("#labels text")].map((el) => ({
       el,
       x: number(el, "--x"), y: number(el, "--y"), grow: number(el, "--grow"), drop: number(el, "--drop"),
@@ -28,7 +27,6 @@ export class MapWorld extends MapPart {
       return { el, box, sources, x: number(marker, "--x"), y: number(marker, "--y"), grow: number(marker, "--grow"), have: -1 };
     });
     this.on(this.map, "map:camera", (e) => this.#show(e.detail.zoomed));
-    this.on(this.map, "map:select", (e) => this.#select(e.detail.href));
   }
 
   #show(zoomed) {
@@ -70,49 +68,6 @@ export class MapWorld extends MapPart {
       l.el.classList.toggle("hidden", clash);
       if (!clash) placed.push({ x, y, halfWidth: l.halfWidth });
     }
-  }
-
-  /* Marks the place, and brings it into view if it is off screen or too small to see. */
-  #select(href) {
-    for (const el of this.#markers) {
-      if (el.getAttribute("href") !== href) { el.removeAttribute("aria-current"); continue; }
-      const known = el.hasAttribute("aria-current");
-      el.setAttribute("aria-current", "page");
-      if (!this.map.placed) this.#centreOn(el, this.map.homeK);   // opened by its own address
-      else if (!known) this.#bringIntoView(el);
-      else this.#keepWhole(el);
-    }
-  }
-
-  #bringIntoView(el) {
-    const { camera, homeK, width, height } = this.map;
-    const x = number(el, "--x") * camera.k + camera.x, y = number(el, "--y") * camera.k + camera.y;
-    const margin = 60;
-    const hidden = x < margin || y < margin || x > width - margin || y > height - margin;
-    const tiny = el.classList.contains("building") && camera.k < homeK / 3;   // buildings do not grow
-    if (hidden || tiny) this.#centreOn(el, tiny ? homeK : camera.k);
-  }
-
-  /* After the map has turned to its other side, a tall landmark can reach off the screen
-     although it still stands on it. One the player had moved away from is left alone. */
-  #keepWhole(el) {
-    const { camera, width, height } = this.map;
-    const x = number(el, "--x") * camera.k + camera.x, y = number(el, "--y") * camera.k + camera.y;
-    const { top, bottom } = this.#extent(el), size = Math.max(camera.k, number(el, "--grow"));
-    const standing = x > 0 && x < width && y > 0 && y < height;
-    if (standing && (y + top * size < 0 || y + bottom * size > height)) this.#centreOn(el, camera.k);
-  }
-
-  /* How far the drawing reaches above and below the place itself, at true scale. */
-  #extent(el) {
-    const boxes = [...el.querySelectorAll("image, .block")].map((drawn) => drawn.getBBox());
-    return { top: Math.min(0, ...boxes.map((b) => b.y)), bottom: Math.max(0, ...boxes.map((b) => b.y + b.height)) };
-  }
-
-  /* Puts the middle of the drawing in the middle of the screen, so tall ones fit. */
-  #centreOn(el, k) {
-    const { top, bottom } = this.#extent(el);
-    this.map.lookAt(number(el, "--x"), number(el, "--y") + ((top + bottom) / 2) * Math.max(1, number(el, "--grow") / k), k);
   }
 }
 

@@ -2,6 +2,7 @@
 
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python bake.py
     ... -- --quick        half size and few samples, to check a new part
+    ... -- --grand        the parts of grand.py, which have a picture of their own
     ... -- --look         also writes look.png: the detailed parts, rendered
 
 out:  ../../viewer/library/kit.json             the simple shapes, trims and facts, for the generator and the gallery
@@ -22,6 +23,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent.parent / "library"), str(HERE.parent.
 sys.dont_write_bytecode = True
 from baking import OUT, bake, get_ready, join, save, select, show_as, started, switchable, uv_of
 from parts import PARTS
+import grand  # noqa: F401  (adds its parts to PARTS)
 from source import bring
 from shapes import Part, arch, circle, rect
 from trims import LONG, TRIMS
@@ -29,8 +31,27 @@ from trims import LONG, TRIMS
 READY = HERE.parent.parent / "library" / "textures" / "ready"
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 QUICK, LOOK = "--quick" in args, "--look" in args
+SHEETS = "grand" if "--grand" in args else "kit"                           # which picture to make: one run for each
+PARTS = {n: p for n, p in PARTS.items() if p["facts"].get("sheet", "kit") == SHEETS}
 KIT, SHEET = (1024, 1024) if QUICK else (2048, 2048), (512, 1024) if QUICK else (1024, 2048)
 CARD = .4                                 # the far stand-ins get this share of the detail
+
+
+def side_by_side(card):
+    """Cut every rectangle of a card out of the ones before it: two in the same place would flicker."""
+    out = []
+    for slot, *new in card:
+        x0, x1, z0, z1 = new
+        rest = []
+        for s, a, b, c, d in out:
+            if min(b, x1) - max(a, x0) < 1e-6 or min(d, z1) - max(c, z0) < 1e-6:
+                rest.append((s, a, b, c, d))
+                continue
+            low, high = max(c, z0), min(d, z1)
+            rest += [r for r in ((s, a, b, c, low), (s, a, b, high, d), (s, a, max(a, x0), low, high), (s, min(b, x1), b, low, high)) if r[2] - r[1] > 1e-6 and r[4] - r[3] > 1e-6]
+        out = [*rest, (slot, *new)]
+    return out
+
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -105,7 +126,7 @@ for i, name in enumerate(names):
         detailed = Part(name)
         entry["high"](detailed)
         high.append(thing(name, detailed.mesh(MATERIALS, TILE, entry["bevel"]), spots[name]))
-    if facts["kind"] != "column" and name not in ("urn", "ball", "cupola", "vent"):       # the wall around it, for the shade it gives
+    if facts["kind"] != "column" and name not in ("urn", "ball", "cupola", "vent") and not facts.get("free"):       # the wall around it, for the shade it gives
         wall, opening = Part(name + " wall"), facts.get("opening")
         hole = []
         if opening:
@@ -130,7 +151,7 @@ for i, name in enumerate(names):
     low.append(thing(name + " low", mesh, spots[name]))
     if entry["card"]:
         flat = Part(name + " card")
-        for slot, x0, x1, z0, z1 in entry["card"]:
+        for slot, x0, x1, z0, z1 in side_by_side(entry["card"]):
             flat.box(x0, x1, 0, .1, z0, z1, slot, skip="klrtb")
         mesh = flat.mesh(SLOT, {})
         tag(mesh, i)
@@ -273,10 +294,15 @@ if LOOK:
     for o in (low, cards, strips):
         o.hide_render = False
 
-save("kit", bake(KIT, [(high, low, .1, .5), (high, cards, 1.7, 3.2)], QUICK))
-save("trim", bake(SHEET, [(details, strips, .08, .5)], QUICK), see_through=True)
+save(SHEETS, bake(KIT, [(high, low, .1, .5), (high, cards, 1.7, 3.2)], QUICK))
+if SHEETS == "kit":
+    save("trim", bake(SHEET, [(details, strips, .08, .5)], QUICK), see_through=True)
 
 kit = {"parts": {n: {**PARTS[n]["facts"], "about": " ".join((PARTS[n].get("about") or "").split()), "low": simple[n], **({"card": flat[n]} if n in flat else {})} for n in names},
        "trims": {n: {k: t[k] for k in ("slot", "profile", "v", "far", "see_through", "wall")} | {"long": LONG, "about": " ".join((t["high"].__doc__ or "").split())} for n, t in TRIMS.items()}}
+if (OUT / "kit.json").exists():                                            # keep the parts on the other picture
+    old = json.loads((OUT / "kit.json").read_text())
+    others = {n: p for n, p in old["parts"].items() if p.get("sheet", "kit") != SHEETS}
+    kit = {"parts": {**others, **kit["parts"]} if SHEETS == "grand" else {**kit["parts"], **others}, "trims": old["trims"] if SHEETS == "grand" else kit["trims"]}
 (OUT / "kit.json").write_text(json.dumps(kit, separators=(",", ":")))
 print(f"DONE in {time.time() - started:.0f} s, kit.json {(OUT / 'kit.json').stat().st_size / 1024:.0f} KiB")

@@ -17,7 +17,7 @@ the ground is drawn h * RISE higher. There are two sides to look from (SIDES):
 Seen from the larboard side, the formulas above get (-e, -n) instead of (e, n): the city
 is turned half way round under the same camera.
 
-web/wwwroot/js/projection.js and web/World/Projection.cs hold the same constants:
+web/wwwroot/js/studio/projection.js and web/World/Projection.cs hold the same constants:
 change all three together, then rerun generate-map.py and redraw the building
 pictures, which are only right for one camera angle.
 

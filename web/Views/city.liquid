@@ -1,0 +1,28 @@
+{% comment %} Links swap the panel and push their URL. Without JavaScript they are ordinary links. The component puts the signs where the places stand. {% endcomment %}
+<city-scene start="{{ model.Start }}"{% if model.Studio %} stats{% endif %} hx-target:inherited="#panel" hx-swap:inherited="innerHTML" hx-push-url:inherited="true">
+  {% if model.Scene == "" %}<p class="message">The city has not been made yet. Run python3 scripts/generate-city.py, then restart the app.</p>
+  {% else %}<script type="application/json">{{ model.Scene | raw }}</script>
+  {% endif %}<nav id="signs" aria-label="Places in the city">
+    {% for p in model.Places %}<a class="sign" href="{{ p.Href }}" hx-get="{{ p.Href }}" data-at="{{ p.At }}"{% if p.Selected %} aria-current="page"{% endif %}>{{ p.Name }}</a>
+    {% endfor %}
+  </nav>
+
+  <header>
+    <h1>Colombo</h1>
+    <a href="/places" hx-get="/places">Places</a>
+    {% if model.Studio %}<a href="/studio">Studio</a>
+    {% endif %}<span id="readout" role="status"></span>
+  </header>
+
+  <aside id="panel" aria-live="polite" hx-history-elt>
+    {% assign panel = model.Panel %}{% include model.PanelTemplate %}
+  </aside>
+
+  <nav id="camera" aria-label="View controls" hidden>
+    <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="0.625" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="reset" aria-label="Back to the start">⌂</button>
+  </nav>
+
+  <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
+</city-scene>

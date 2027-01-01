@@ -2,13 +2,14 @@ using System.Net;
 using ColomboFolk.Buildings;
 using ColomboFolk.Rendering;
 using ColomboFolk.World;
+using Microsoft.Extensions.Options;
 
 namespace ColomboFolk.Studio;
 
 /// <summary>
 /// The studio: mark a slot on the map, describe what goes there, and have it painted. It
 /// writes to the project's own files, so it only exists in development and only answers
-/// this computer. Its pages are the map with a form in the panel, like every other page.
+/// this computer. Its pages are a flat map to draw on, with a form in the panel.
 /// </summary>
 public static class StudioEndpoints
 {
@@ -92,8 +93,21 @@ public static class StudioEndpoints
 
     private static Page NotFound() => WorldEndpoints.NotFound();
 
-    private static Page Show(HttpContext http, string title, string view, object panel, int statusCode = 200) =>
-        WorldEndpoints.Show(http, title, view, panel, statusCode);
+    /// <summary>The flat map with something in its panel, or only the panel if htmx asks for that.</summary>
+    private static Page Show(HttpContext http, string title, string view, object panel, int statusCode = 200)
+    {
+        http.Response.Headers.Vary = "HX-Request-Type, Cookie";
+        if (http.Request.Headers["HX-Request-Type"] == "partial")
+            return Page.Fragment("panel", new PanelView(view, panel), title);
+
+        var services = http.RequestServices;
+        var map = MapView.From(
+            Sides.Preferred(http), services.GetRequiredService<WorldMap>(), services.GetRequiredService<BuildingCatalog>(),
+            services.GetRequiredService<IOptionsMonitor<StartView>>().CurrentValue,
+            services.GetRequiredService<IOptionsMonitor<ZoomLimits>>().CurrentValue, services.GetRequiredService<Assets>(),
+            services.GetRequiredService<SlotStore>(), view, panel, http.Request.Path.Value ?? "/studio");
+        return Page.View("studio/map", map, title, statusCode);
+    }
 
     /// <summary>Refuses other computers, and other websites open in this computer's browser.</summary>
     private static async ValueTask<object?> OnlyFromHere(EndpointFilterInvocationContext context, EndpointFilterDelegate next)

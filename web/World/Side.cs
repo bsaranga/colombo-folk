@@ -1,6 +1,6 @@
 namespace ColomboFolk.World;
 
-/// <summary>The side of the city the map is seen from. Starboard is from the coast, looking
+/// <summary>The side of the city that the studio's flat map is seen from. Starboard is from the coast, looking
 /// north-east; larboard is the opposite, from inland. Each has its own ground tiles and its
 /// own pictures, because a painted picture is only right from one side.</summary>
 public enum Side { Starboard, Larboard }
@@ -35,5 +35,5 @@ public static class Sides
     /// <summary>Only ever a path on this site, whatever the Referer header says.</summary>
     private static string PageBefore(HttpContext http) =>
         Uri.TryCreate(http.Request.Headers.Referer, UriKind.Absolute, out var from)
-        && from.Authority == http.Request.Host.Value && !from.AbsolutePath.StartsWith("//") ? from.PathAndQuery : "/";
+        && from.Authority == http.Request.Host.Value && !from.AbsolutePath.StartsWith("//") ? from.PathAndQuery : "/studio";
 }

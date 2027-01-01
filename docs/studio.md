@@ -1,5 +1,8 @@
 # Studio
 
+**The pictures it makes show on its own flat map only.** Players see the 3D city, where a studio
+building is a generated one on the same plot once `scripts/generate-city.py` has run again.
+
 Mark a slot on the map, say what goes there, and have it painted from both sides. The
 studio is part of the app but only in development, and only for this computer, because it
 writes to the project's own files: `dotnet watch --project web`, then **Studio** at the top.

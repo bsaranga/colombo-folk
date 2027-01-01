@@ -49,6 +49,7 @@ Models go to `viewer/models/generated/`; `--out` changes that, `--clean` removes
 |---|---|---|
 | shophouse, bungalow | 600 to 5,000 triangles | 200 to 800 |
 | civic | 4,500 to 12,500 | 800 to 2,500 |
+| any, per metre of wall on each floor | under 36 | under 7 |
 
 ## Use in the game
 
@@ -77,7 +78,7 @@ To put a building in its place: position from `lat`, `lon`, then `rotation.y = 1
 
 ## Not there yet
 
-- Development stages; more types (warehouse, station, market, church, school); interiors.
+- Development stages; more types (market, church, school); interiors.
 - Broken windows or missing tiles for `derelict`: it only affects walls and paint.
 - Curved walls: they become short straight ones.
 - `viewer/props.js` places [street things](../library/models/README.md), any number of them in two draw calls, and picks each one's version by distance.

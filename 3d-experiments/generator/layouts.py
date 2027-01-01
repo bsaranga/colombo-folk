@@ -19,17 +19,19 @@ from functools import cache
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import LineString, Polygon, box, shape
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-from geometry import cross, tidy, unit
+from geometry import cross, main_angle, ring, tidy, unit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from geo_transform import utm44_to_wgs84, wgs84_to_utm44  # noqa: E402
 
 REGION = ROOT / "data" / "region"
+WING, YARD, MOST_YARDS = 11.5, 17, 9                         # metres across a wing and across a courtyard, for blocks too deep for one roof
 STREETS = {"primary", "secondary", "tertiary", "residential", "unclassified", "living_street", "pedestrian", "trunk"}
 
 
@@ -132,11 +134,55 @@ def plan_of(area, source, near=(), front=None):
     plan = {"outline": [move(p) for p in points], "front": front, "source": source}
     if shared:
         plan["shared"] = shared
-    inside = Polygon(points).buffer(-2.05)
-    courts = [tidy(list(h.coords)) for h in area.interiors if Polygon(h).area > 12 and inside.contains(Polygon(tidy(list(h.coords))))]
+    inside = Polygon(points).buffer(-4.5)
+    courts = [tidy(list(h.coords)) for h in area.interiors if Polygon(h).area > max(12, .85 * Polygon(h).minimum_rotated_rectangle.area) and inside.contains(Polygon(tidy(list(h.coords))))]
+    courts = courts or yards(Polygon(points))
     if courts:
-        plan["courts"] = [[move(p) for p in c] for c in courts[:4]]
+        plan["courts"] = [[move(p) for p in c] for c in courts[:MOST_YARDS]]
     return plan, {"lat": round(lat, 7), "lon": round(lon, 7), "bearing": round(bearing, 1) % 360}
+
+
+def largest_box(shape, x0, y0, x1, y1, narrowest=5):
+    """A level rectangle inside both `shape` and these bounds: a small square that grows on all sides."""
+    place = shape.intersection(box(x0, y0, x1, y1))
+    if place.area < narrowest ** 2:
+        return None
+    middle = shapely.maximum_inscribed_circle(place)
+    if middle.length < narrowest * .7:
+        return None
+    (x, y), half = middle.coords[0], middle.length * .7
+    now = [x - half, y - half, x + half, y + half]
+    for step in (4, 1, .25):
+        grew = True
+        while grew:
+            grew = False
+            for i, limit in enumerate((x0, y0, x1, y1)):
+                more = now.copy()
+                more[i] = max(limit, now[i] - step) if i < 2 else min(limit, now[i] + step)
+                if more[i] != now[i] and shape.contains(box(*more)):
+                    now, grew = more, True
+    return box(*now) if min(now[2] - now[0], now[3] - now[1]) >= narrowest else None
+
+
+def yards(shape):
+    """Courtyards for a block too deep for one roof: wings along the walls, and across it where it is long."""
+    if shapely.maximum_inscribed_circle(shape).length < WING * 1.2:
+        return []
+    angle = main_angle(ring(list(shape.exterior.coords)))
+    level = shapely.affinity.rotate(shape.buffer(-WING, join_style="mitre").simplify(1), -angle, origin=(0, 0), use_radians=True)
+    x0, y0, x1, y1 = level.bounds
+    columns, rows = (max(1, round((long + WING) / (YARD + WING))) for long in (x1 - x0, y1 - y0))
+    while columns * rows > MOST_YARDS:
+        columns, rows = (columns - 1, rows) if columns >= rows else (columns, rows - 1)
+    wide, deep = (x1 - x0 + WING) / columns, (y1 - y0 + WING) / rows
+    out = []
+    for c in range(columns):
+        for r in range(rows):
+            x, y = x0 + c * wide, y0 + r * deep
+            court = largest_box(level, x, y, x + wide - WING, y + deep - WING)
+            if court and court.area > 45:
+                out.append(shapely.affinity.rotate(court, angle, origin=(0, 0), use_radians=True))
+    return [tidy(list(p.exterior.coords)) for p in sorted(out, key=lambda p: -p.area)]
 
 
 def slug(text):

@@ -1,10 +1,14 @@
-/* <map-focus href="/places/town-hall">: points the map at a place for as long as this is
+/* <map-focus href="/places/town-hall">: points the city at a place for as long as this is
    on the page. The server puts it in a panel; htmx swapping the panel does the rest. */
-import { MapPart } from "./map-part.js";
+export class MapFocus extends HTMLElement {
+  #city;
 
-export class MapFocus extends MapPart {
-  start() { this.map.select(this.getAttribute("href")); }
-  stop() { this.map.select(null); }
+  connectedCallback() {
+    this.#city = this.closest("city-scene");
+    this.#city.select(this.getAttribute("href"));
+  }
+
+  disconnectedCallback() { this.#city.select(null); }
 }
 
 customElements.define("map-focus", MapFocus);
