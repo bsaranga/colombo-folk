@@ -13,11 +13,13 @@ public sealed record CityMaterial(string Pictures, string Kind);
 /// front, Top its height and Radius how far it reaches, in metres. Href is the place it belongs to.</summary>
 public sealed record CityLandmark(string Name, string Href, double East, double North, double Faces, double Top, double Radius);
 
-/// <summary>The 3D city as made by scripts/generate-city.py. Tiles are "column-row", counted
+/// <summary>The 3D city as made by scripts/generate-city.py. Tiles are squares of buildings; Masses, the same
+/// buildings as bare shapes, and Ground are in larger squares, a Block wide. All are "column-row", counted
 /// from West and South, which are metres from the map origin. Edge is how far the middle of the
 /// view may go: the corners of a shape without dents, anticlockwise.</summary>
 public sealed record CityMap(
-    double Tile, double West, double South, IReadOnlyList<double[]> Edge, int Buildings, IReadOnlyList<string> Tiles,
+    double Tile, double Block, double West, double South, IReadOnlyList<double[]> Edge, int Buildings,
+    IReadOnlyList<string> Tiles, IReadOnlyList<string> Masses, IReadOnlyList<string> Ground,
     IReadOnlyList<CityLandmark> Landmarks, IReadOnlyDictionary<string, CityMaterial> Materials)
 {
     public static CityMap Load(string path) =>
@@ -36,10 +38,12 @@ public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlac
     {
         var scene = city is null ? null : new
         {
-            city.Tile, city.West, city.South, city.Edge, city.Buildings,
-            Ground = assets.Url("/city/ground.glb"),
+            city.Tile, city.Block, city.West, city.South, city.Edge, city.Buildings,
+            Whole = assets.Url("/city/ground.glb"),
             Sky = assets.Url("/city/library/sky.hdr"),
-            Tiles = city.Tiles.ToDictionary(t => t, t => assets.Url($"/city/tiles/{t}.glb")),
+            Tiles = Files("tiles", city.Tiles),
+            Masses = Files("masses", city.Masses),
+            Ground = Files("ground", city.Ground),
             Landmarks = city.Landmarks.Select(l => new
             {
                 l.East, l.North, l.Faces, l.Radius,
@@ -61,6 +65,8 @@ public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlac
             [.. world.Places.Select(p => Place(Link.To(p), p.Ground, p.Radius))
                 .Concat(buildings.All.Select(b => Place(Link.To(b), world.Projection.ToGround(b.Lat, b.Lon), 50)))],
             studio, panelView, panel);
+
+        Dictionary<string, string> Files(string folder, IReadOnlyList<string> names) => names.ToDictionary(n => n, n => assets.Url($"/city/{folder}/{n}.glb"));
 
         CityPlace Place(Link link, Ground ground, double radius) =>
             new(link.Text, link.Href, Numbers(ground.East, ground.North, tops.GetValueOrDefault(link.Href, 12), radius), link.Href == path);

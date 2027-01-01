@@ -1,7 +1,7 @@
 # Colombo Folk
 
 A persistent multiplayer GPS city game set in Colombo, Sri Lanka. So far it has
-the city in 3D: real streets, water and plots, with colonial buildings in Fort and Pettah and sixteen landmarks.
+the city in 3D: real streets, water and plots, with colonial buildings in four districts and sixteen landmarks.
 
 | Document | What it covers |
 |---|---|
@@ -59,7 +59,7 @@ python3 scripts/test_city.py           # what stands where in the 3D city
 
 ## Make the city
 
-The last two steps are needed once after cloning, because the 3D city (110 MB) and the plots and parcels are not in git. The
+The last two steps are needed once after cloning, because the 3D city (410 MB) and the plots and parcels are not in git. The
 others only when the region, the OpenStreetMap data or the drawing changes. Needs
 `osmium-tool` (`brew install osmium-tool`) and `pip install shapely numpy jsonschema`.
 
@@ -68,8 +68,8 @@ scripts/download-osm.sh              # once: Geofabrik Sri Lanka extract, ~145 M
 scripts/clip-region.sh               # cut it down to the region
 python3 scripts/extract-features.py  # sort it into data/region/features/*.geojson
 python3 scripts/generate-map.py      # web/Data/world.json, and the studio's flat map in web/wwwroot/map/
-python3 scripts/generate-city.py     # the 3D city: web/wwwroot/city/ and web/Data/city.json
 python3 scripts/generate-land.py     # plots and parcels for the studio: web/Data/land.json
+python3 scripts/generate-city.py     # the 3D city, built on those plots: web/wwwroot/city/ and web/Data/city.json
 ```
 
 Restart the app afterwards: it reads `world.json` and `city.json` at startup. Colours, zoom limits and

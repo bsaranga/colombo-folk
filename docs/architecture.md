@@ -42,11 +42,10 @@ still work, but there is no city to see.
 
 ## The 3D city
 
-So far it is Fort and Pettah, made by `scripts/generate-city.py`: generated buildings on their
-real plots, and [landmarks modelled by hand](../3d-experiments/landmarks/README.md). The map shows
-modern Colombo, so `scripts/plots.py` decides what stands on each footprint instead. It keeps
-roads and railways clear, makes goods sheds beside them, rows of shops out of long blocks and grand
-hotels out of towers. Elevated highways are left out. `python3 scripts/test_city.py` checks the plan.
+`scripts/generate-city.py` makes it: real streets and water, [landmarks modelled by hand](../3d-experiments/landmarks/README.md),
+and generated buildings on the plots between the streets. Today's buildings are not used. `scripts/seeds.py` decides
+what stands where, from the districts, plots and hotspots of the studio ([density.md](density.md)).
+`python3 scripts/test_city.py` checks the plan.
 
 These rules keep three.js a renderer and the server in charge. So far only the landmarks and the buildings in `web/Data/buildings.json` are links. The generated
 buildings are scenery, and nothing changes while you look.
@@ -75,8 +74,15 @@ buildings are scenery, and nothing changes while you look.
   looks worn, that is because the HTML says so.
 - **Scenery comes as static files:** ground, roads and street things that nobody can act on,
   like pictures on a page.
-- **Only what is near is loaded.** Buildings come in squares of 250 m, one file each. A landmark
-  has a simple model, and a detailed one that is fetched when the camera comes close.
+- **Only what is near is loaded.** The city comes in squares, one file each:
+
+  | | Square | Shown |
+  |---|---|---|
+  | Ground, streets and trees | 1 km | around the middle of the view, over a simple drawing of the whole region |
+  | Buildings as bare walls and roofs | 1 km | the same |
+  | Buildings with windows and doors | 250 m | near the camera, in place of the bare ones; let go of when it leaves |
+
+  A landmark has a simple model, and a detailed one that is fetched when the camera comes close.
 - **No build step.** three.js is served from our own files, like htmx, and loaded as plain
   modules.
 

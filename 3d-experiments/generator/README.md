@@ -51,6 +51,9 @@ Models go to `viewer/models/generated/`; `--out` changes that, `--clean` removes
 | civic | 4,500 to 12,500 | 800 to 2,500 |
 | any, per metre of wall on each floor | under 36 | under 7 |
 
+A third level, `Building(recipe, "mass")`, has only bare walls and a roof: about 20 to 300 triangles. The city draws
+buildings far away with it. `generate.py` does not write it.
+
 ## Use in the game
 
 The files hold no pictures, only material names. All buildings share the textures in `viewer/library/`, so a second building costs geometry only. `loadBuilding()` in [viewer/scene.js](../viewer/scene.js) does the following:
@@ -78,9 +81,28 @@ To put a building in its place: position from `lat`, `lon`, then `rotation.y = 1
 
 ## Not there yet
 
-- Development stages; more types (market, church, school); interiors.
+- Development stages; interiors; the types below.
 - Broken windows or missing tiles for `derelict`: it only affects walls and paint.
 - Curved walls: they become short straight ones.
 - `viewer/props.js` places [street things](../library/models/README.md), any number of them in two draw calls, and picks each one's version by distance.
 - Every building is 7 to 11 draw calls. Merge a block's buildings by material before showing hundreds on a phone.
 - Textures take about 130 MB of graphics memory. Compressing them to KTX2 should cut that to roughly a quarter.
+
+### More types
+
+Suggestions, by what the districts tell about themselves. Each needs parts that do not exist yet.
+
+| Type | District | Missing parts |
+|---|---|---|
+| Works with a tall chimney | The Foundry Ward | round brick chimney with an iron-banded top, sawtooth roof with glazing, boiler house, kiln, smoke |
+| Covered market hall | The Old Bazaar | cast-iron columns and trusses, roof lantern with louvres, open bays, stalls and awnings |
+| Places of worship: church, mosque, kovil, temple | all | spire and belfry, minaret and onion dome, gopuram, dagoba; pointed windows, stained glass |
+| Wharf and customs house | Port District | quay wall with steps, hand crane, hoist beam, bollards, crates and barrels, clock gable |
+| Shipyard and sail loft | Port District | slipway, ribs of a ship under construction, sheer legs, timber stacks |
+| Mansion with grounds | Cinnamon Enclave | porte-cochère, bay window, wrought-iron gates, gate lodge, estate wall, palms and hedges |
+| Tavern or inn | The Old Bazaar, Port District | hanging sign, street lantern, open gallery on posts, carriage arch, yard with stables |
+| Rows of workers' rooms | The Foundry Ward, The Old Bazaar | long low range with one verandah, outside kitchen, well, washing lines |
+| School or mission | all | bell cote, tall classroom windows, covered walk, porch with a cross or a crest |
+| Railway goods depot, engine shed, water tower | along the rails | loading platform with canopy, track-wide doors, smoke vents, iron tank on a brick base |
+| Theatre or assembly rooms | Cinnamon Enclave | glass and iron canopy, statues, oval windows, poster boards |
+| Police or fire station | all | lookout tower, wide double doors, bell |

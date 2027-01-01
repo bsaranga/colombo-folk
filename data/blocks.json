@@ -1,0 +1,106 @@
+{
+ "about": [
+  "What the first buildings of the city are. scripts/seeds.py reads this; docs/density.md explains it.",
+  "Each plot becomes one kind of block, drawn by the weights of its district.",
+  "likes: multiplies that weight near the sea (water) or a railway (rails), on a main street (main) and within one spread of a hotspot (centre).",
+  "parcel: the size the plot is cut into, in metres along the street and deep, unless the studio gives one.",
+  "buildings: one is drawn by weight for each parcel, and may have likes of its own; those that do not fit are passed over. wide and deep: its smallest and largest size in metres.",
+  "stands: street (wall to wall, on the pavement), yard (a little ground all around) or garden (set back from the street).",
+  "recipe: for the building generator, see 3d-experiments/generator/docs/parameters.md. {\"pick\": [...]} takes one of the list."
+ ],
+ "districts": {
+  "port-district": {"shops": 5, "townhouses": 2, "sheds": 2.5, "offices": 1, "hotels": 0.3, "cottages": 1},
+  "cinnamon-enclave": {"villas": 6, "mansions": 4, "offices": 0.12, "hotels": 0.15, "shops": 0.4},
+  "the-old-bazaar": {"market": 5, "shops": 4, "townhouses": 1, "sheds": 0.4, "cottages": 1},
+  "the-foundry-ward": {"works": 5, "cottages": 4, "sheds": 1.2, "shops": 1.5, "offices": 0.2}
+ },
+ "kinds": {
+  "market": {
+   "about": "Narrow shops under a continuous verandah, living rooms above",
+   "parcel": {"front": 6.8, "depth": 20}, "likes": {"centre": 2, "main": 1.5},
+   "buildings": [
+    {"weight": 1, "stands": "street", "wide": [4.2, 12], "deep": [9, 15],
+     "recipe": {"type": "shophouse", "height": {"floors": {"pick": [1, 2, 2, 2, 2, 3]}}, "verandah": {"kind": {"pick": ["columns", "columns", "arcade"]}}, "shops": {"front": true, "signs": true}}}
+   ]
+  },
+  "shops": {
+   "about": "Shophouses wall to wall",
+   "parcel": {"front": 8.5, "depth": 26}, "likes": {"main": 2},
+   "buildings": [
+    {"weight": 1, "stands": "street", "wide": [4.5, 15], "deep": [10, 18],
+     "recipe": {"type": "shophouse", "height": {"floors": {"pick": [1, 2, 2, 2, 2, 3]}}}}
+   ]
+  },
+  "townhouses": {
+   "about": "Merchants who live above their counting house",
+   "parcel": {"front": 13, "depth": 30}, "likes": {"centre": 1.5},
+   "buildings": [
+    {"weight": 3, "stands": "street", "wide": [8, 20], "deep": [12, 20],
+     "recipe": {"type": "shophouse", "style": {"pick": ["british", "mixed"]}, "condition": {"pick": ["excellent", "good", "good", "worn"]}, "height": {"floors": {"pick": [2, 2, 3]}}, "shops": {"front": {"pick": [true, false]}}, "door": "door-arch", "walls": {"ground": "jointed"}}},
+    {"weight": 2, "stands": "street", "wide": [11, 22], "deep": [12, 20],
+     "recipe": {"type": "civic", "height": {"floors": 2}, "portico": {"columns": 0}, "tower": "none"}}
+   ]
+  },
+  "cottages": {
+   "about": "Rows of small houses for working families",
+   "parcel": {"front": 7, "depth": 17}, "likes": {"rails": 1.5},
+   "buildings": [
+    {"weight": 1, "stands": "street", "wide": [4.2, 12], "deep": [8, 12],
+     "recipe": {"type": "shophouse", "height": {"floors": {"pick": [1, 1, 1, 1, 2]}}, "shops": {"front": false, "signs": false}, "door": "door-plain", "gable": "none", "verandah": {"kind": {"pick": ["columns", "columns", "none"]}, "above": "lean-to"}, "condition": {"pick": ["good", "worn", "worn", "damaged"]}}}
+   ]
+  },
+  "sheds": {
+   "about": "Goods sheds side by side, with a chandler or an agent among them",
+   "parcel": {"front": 16, "depth": 44}, "likes": {"water": 5, "rails": 3},
+   "buildings": [
+    {"weight": 9, "stands": "street", "wide": [8, 26], "deep": [18, 40], "recipe": {"type": "warehouse"}},
+    {"weight": 1, "stands": "street", "wide": [8, 26], "deep": [10, 16], "recipe": {"type": "shophouse", "height": {"floors": 2}}}
+   ]
+  },
+  "works": {
+   "about": "Foundries, mills and workshops in their yards, each with an office here and there",
+   "parcel": {"front": 28, "depth": 46}, "likes": {"rails": 2.5},
+   "buildings": [
+    {"weight": 8, "stands": "yard", "wide": [14, 24], "deep": [20, 38], "recipe": {"type": "warehouse", "walls": {"finish": {"pick": ["brick", "brick", "brick", "limewash"]}}, "condition": {"pick": ["good", "worn", "worn", "damaged"]}}},
+    {"weight": 1, "stands": "yard", "wide": [14, 22], "deep": [11, 16], "recipe": {"type": "civic", "height": {"floors": 2}, "walls": {"finish": "brick"}, "portico": {"columns": 0}, "tower": "none"}},
+    {"weight": 0.5, "stands": "yard", "wide": [8, 24], "deep": [10, 30], "recipe": {"type": "warehouse"}}
+   ]
+  },
+  "offices": {
+   "about": "Agencies, banks and trading houses",
+   "parcel": {"front": 22, "depth": 34}, "likes": {"centre": 4, "main": 2},
+   "buildings": [
+    {"weight": 5, "stands": "street", "wide": [12, 34], "deep": [14, 24], "recipe": {"type": "civic", "height": {"floors": {"pick": [2, 2, 3]}}, "portico": {"columns": 0}, "tower": {"pick": ["none", "none", "none", "cupola"]}}},
+    {"weight": 0.6, "likes": {"main": 6}, "stands": "street", "wide": [14, 34], "deep": [14, 26], "recipe": {"type": "grand", "height": {"floors": {"pick": [3, 3, 4]}}}},
+    {"weight": 2, "stands": "street", "wide": [8, 30], "deep": [12, 20], "recipe": {"type": "shophouse", "style": "british", "height": {"floors": 3}, "walls": {"ground": "jointed"}}}
+   ]
+  },
+  "hotels": {
+   "about": "Grand hotels and clubs",
+   "parcel": {"front": 46, "depth": 46}, "likes": {"centre": 3, "main": 3, "water": 2},
+   "buildings": [
+    {"weight": 4, "stands": "yard", "wide": [26, 44], "deep": [18, 34], "recipe": {"type": "grand", "height": {"floors": {"pick": [3, 4, 4]}}}},
+    {"weight": 1, "stands": "yard", "wide": [24, 44], "deep": [16, 30], "recipe": {"type": "civic", "height": {"floors": 2}}},
+    {"weight": 0.2, "stands": "yard", "wide": [14, 40], "deep": [12, 30], "recipe": {"type": "civic", "portico": {"columns": 0}}}
+   ]
+  },
+  "villas": {
+   "about": "Bungalows deep in their gardens",
+   "parcel": {"front": 34, "depth": 48}, "likes": {},
+   "buildings": [
+    {"weight": 7, "stands": "garden", "wide": [14, 22], "deep": [11, 16], "recipe": {"type": "bungalow", "condition": {"pick": ["excellent", "excellent", "good", "good", "worn"]}}},
+    {"weight": 2, "stands": "garden", "wide": [15, 23], "deep": [12, 17], "recipe": {"type": "civic", "height": {"floors": 2}, "portico": {"columns": {"pick": [0, 4]}}, "tower": "none", "roof": {"shape": "hip"}, "condition": {"pick": ["excellent", "good"]}}},
+    {"weight": 0.3, "stands": "garden", "wide": [10, 20], "deep": [9, 15], "recipe": {"type": "bungalow"}}
+   ]
+  },
+  "mansions": {
+   "about": "Estates of the oldest families",
+   "parcel": {"front": 58, "depth": 66}, "likes": {"centre": 1.5},
+   "buildings": [
+    {"weight": 6, "stands": "garden", "wide": [26, 40], "deep": [16, 26], "recipe": {"type": "civic", "height": {"floors": 2}, "portico": {"columns": {"pick": [4, 6]}}, "tower": {"pick": ["none", "none", "none", "cupola"]}, "roof": {"shape": "hip"}, "condition": {"pick": ["excellent", "excellent", "good"]}}},
+    {"weight": 3, "stands": "garden", "wide": [18, 28], "deep": [13, 19], "recipe": {"type": "bungalow", "verandah": {"sides": ["front", "side"]}, "condition": {"pick": ["excellent", "good"]}}},
+    {"weight": 0.3, "stands": "garden", "wide": [11, 22], "deep": [10, 16], "recipe": {"type": "bungalow"}}
+   ]
+  }
+ }
+}

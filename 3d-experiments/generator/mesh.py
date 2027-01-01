@@ -56,9 +56,12 @@ class Mesh:
         points = list(spots)
         at = np.array([lift(p) for p in points], float)
         if normal is None:
-            a, b, c = at[index[0]]
-            normal = np.cross(b - a, c - a)
-            normal = normal / np.linalg.norm(normal)
+            a, b, c = at[np.array(index)].transpose(1, 0, 2)
+            normal = np.cross(b - a, c - a).sum(0)        # of all triangles: a single one may be a sliver
+            size = np.linalg.norm(normal)
+            if size < 1e-9:
+                return
+            normal = normal / size
         colours = np.array([colour(p) for p in points]) if callable(colour) else colour
         self.add(material, at, np.broadcast_to(normal, at.shape), [uv(p) for p in points], colours, index)
 
@@ -69,8 +72,8 @@ class Mesh:
         at = np.concatenate([p[0] for group in self.pieces.values() for p in group])
         return at.min(0), at.max(0)
 
-    def glb(self, name, extras):
-        """The file's bytes: one mesh with one primitive per material."""
+    def glb(self, name, extras, pictures=True):
+        """The file's bytes: one mesh with one primitive per material. pictures: False leaves out where they go."""
         data, views, accessors, primitives, materials = bytearray(), [], [], [], []
 
         def store(array, kind, component, target, normalized=False, limits=False):
@@ -98,7 +101,7 @@ class Mesh:
                 "attributes": {
                     "POSITION": store(turn(at).astype("<f4"), "VEC3", 5126, 34962, limits=True),
                     "NORMAL": store(normals, "VEC3", 5120, 34962, normalized=True),       # three bytes, padded to four
-                    "TEXCOORD_0": store(np.column_stack([uv[:, 0], 1 - uv[:, 1]]).astype("<f4"), "VEC2", 5126, 34962),
+                    **({"TEXCOORD_0": store(np.column_stack([uv[:, 0], 1 - uv[:, 1]]).astype("<f4"), "VEC2", 5126, 34962)} if pictures else {}),
                     "COLOR_0": store(np.round(np.clip(colour, 0, 1) * 255).astype(np.uint8), "VEC4", 5121, 34962, normalized=True)},
                 "indices": store(index.ravel().astype("<u4" if wide else "<u2"), "SCALAR", 5125 if wide else 5123, 34963)})
         while len(data) % 4:

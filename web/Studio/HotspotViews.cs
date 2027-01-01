@@ -13,7 +13,7 @@ public sealed record HotspotList(string Facts, IReadOnlyList<Link> Hotspots)
         var middles = all.Select(h => (h, world.Projection.ToGround(h.At[0], h.At[1]))).ToList();
         var expected = parcels.Sum(p => HotspotStore.ChanceAt(middles, new(p.Average(c => c[0]), p.Average(c => c[1]))));
         var facts = all.Count == 0 ? "No hotspots yet."
-            : parcels.Count == 0 ? "Buildings go on parcels, and the land has none yet. Divide a district to see how many will start with one."
+            : parcels.Count == 0 ? "No district is divided yet. Until you do, each plot gets parcels that suit its buildings."
             : $"About {expected.ToString("N0", CultureInfo.InvariantCulture)} of the {LandFacts.Count(parcels.Count, "parcel")} start with a building.";
         return new(facts, [.. all.OrderBy(h => h.Name, StringComparer.Ordinal).Select(h =>
             new Link(h.Name, $"{DensityEndpoints.Root}/{h.Slug}", string.Create(CultureInfo.InvariantCulture, $"{h.Peak * 100:0.#}% in the middle, spread {h.Spread:0.#} m")))]);

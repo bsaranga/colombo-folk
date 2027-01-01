@@ -55,8 +55,9 @@ change:
 
 ## Next
 
-Work on the 3D look is paused. Next is the 2D layout of the land on the existing road network, in the
-studio: naming districts, and dividing plots into parcels ([land.md](land.md)).
+The land is laid out in the studio: districts, plots and parcels ([land.md](land.md)), and hotspots that the
+first buildings gather around ([density.md](density.md)). The 3D city is built from them. New types of buildings
+come next; [the generator](../3d-experiments/generator/README.md#not-there-yet) has the list.
 
 ## Open
 

@@ -44,7 +44,7 @@ South Asia Gateway and East, which touch), `227w-2010n` (Jaya) and `34e-3325n` (
 - The same settings always give the same parcels.
 - A plot is named after where it is: `334w-702n` is 334 m west and 702 m north of the map origin.
 - The first side of a parcel is its front.
-- The 3D city does not use the parcels yet.
+- The 3D city puts its buildings on these parcels. A plot without any gets its own ([density.md](density.md)).
 
 ## Rules
 

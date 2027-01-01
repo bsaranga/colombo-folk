@@ -148,7 +148,7 @@ def largest_box(shape, x0, y0, x1, y1, narrowest=5):
     if place.area < narrowest ** 2:
         return None
     middle = shapely.maximum_inscribed_circle(place)
-    if middle.length < narrowest * .7:
+    if middle.length < narrowest * .499:                  # its radius: half the side of the smallest box that will do
         return None
     (x, y), half = middle.coords[0], middle.length * .7
     now = [x - half, y - half, x + half, y + half]
@@ -179,7 +179,7 @@ def yards(shape):
     for c in range(columns):
         for r in range(rows):
             x, y = x0 + c * wide, y0 + r * deep
-            court = largest_box(level, x, y, x + wide - WING, y + deep - WING)
+            court = largest_box(level, x, y, x + wide - WING, y + deep - WING, 7)
             if court and court.area > 45:
                 out.append(shapely.affinity.rotate(court, angle, origin=(0, 0), use_radians=True))
     return [tidy(list(p.exterior.coords)) for p in sorted(out, key=lambda p: -p.area)]

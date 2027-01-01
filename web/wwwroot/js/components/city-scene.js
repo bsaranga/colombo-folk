@@ -2,6 +2,9 @@
    addresses of the files, and a link for every place that can be opened. It knows nothing
    about ownership or rules; tapping a place follows its link.
 
+   The city comes in squares. Far away a building is a bare shape in its own colours; near the camera
+   the same one has windows, doors and columns.
+
    start="east north width"      what to show first, in metres
    stats                         say how fast it draws, for development
    select(href)                  flies to a place; <map-focus> calls it
@@ -16,14 +19,17 @@ import { mergeGeometries } from "../three/utils/BufferGeometryUtils.js";
 
 const SUN = new THREE.Vector3(-.42, .52, .8).normalize();   // from the south-west, as in the photograph of the sky
 const HAZE = 0xcfd8d8;
-const REACH = 2200;                                          // squares this close to the middle of the view are loaded
+const REACH = 2600;                                          // the ground and the bare shapes of buildings are loaded this far from the middle of the view
+const DETAIL = 720, FORGET = 1500;                           // metres from the camera to where buildings get their windows, and to where those are let go again
 const CLOSE = 4, CLOSEST = 240;                              // a landmark shows its details from this many times its size, or metres, away
 const models = new GLTFLoader(), pictures = new THREE.TextureLoader();
+const GROUND = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, color: new THREE.Color(1.1, 1.16, 1.04), depthTest: false, depthWrite: false });
+const TREES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), MASSES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, shadowSide: THREE.DoubleSide });
 
 export class CityScene extends HTMLElement {
   #about; #renderer; #camera; #controls; #scene; #sun; #resized; #listening; #flight; #signs = [];
-  #tiles = new THREE.Group(); #landmarks = []; #asked = new Set(); #materials = new Map(); #changed = true;
-  #frames = 0; #since = 0;
+  #squares = { ground: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #ground = new THREE.Group(); #landmarks = []; #materials = new Map(); #changed = true;
+  #grids = new Map(); #frames = 0; #since = 0;
   stats = {};
 
   connectedCallback() {
@@ -42,7 +48,7 @@ export class CityScene extends HTMLElement {
     this.#scene = new THREE.Scene();
     this.#scene.background = new THREE.Color(HAZE);
     this.#scene.fog = new THREE.Fog(HAZE, 2000, 6500);
-    this.#scene.add(this.#tiles);
+    this.#scene.add(this.#ground, this.#buildings);
     this.#sun = new THREE.DirectionalLight(0xffdcae, 4.2);
     this.#sun.castShadow = true;
     this.#sun.shadow.mapSize.set(2048, 2048);
@@ -81,7 +87,7 @@ export class CityScene extends HTMLElement {
 
     this.goHome();
     this.#loadSky();
-    this.#loadGround();
+    this.#loadWhole();
     this.#renderer.setAnimationLoop((now) => this.#frame(now));
   }
 
@@ -174,7 +180,7 @@ export class CityScene extends HTMLElement {
   #placeAt(x, y) {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(x, y), this.#camera);
-    const [hit] = ray.intersectObjects([this.#tiles, ...this.#landmarks.map((l) => l.spot)]);
+    const [hit] = ray.intersectObjects([this.#buildings, ...this.#landmarks.map((l) => l.spot)]);
     if (!hit) return null;
     const far = (s) => Math.hypot(hit.point.x - s.east, hit.point.z + s.north);
     return this.#signs.filter((s) => far(s) < s.radius).sort((a, b) => far(a) - far(b))[0];
@@ -186,7 +192,7 @@ export class CityScene extends HTMLElement {
     if (!this.#controls.update() && !this.#changed) { this.#frames = 0; this.#since = now; return; }   // nothing moved
     this.#changed = false;
     this.#stayInside();
-    this.#loadNearby();
+    this.#loadSquares();
     this.#showLandmarks();
     const { target } = this.#controls, reach = THREE.MathUtils.clamp(this.#camera.position.distanceTo(target) * 1.1, 80, 1500);
     Object.assign(this.#sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: reach * 4 });
@@ -204,7 +210,7 @@ export class CityScene extends HTMLElement {
     this.#frames++;
     if (now - this.#since < 500) return;
     const { calls, triangles } = this.#renderer.info.render, fps = Math.round(this.#frames * 1000 / (now - this.#since));
-    this.stats = { fps, calls, triangles, tiles: this.#tiles.children.length, asked: this.#asked.size };
+    this.stats = { fps, calls, triangles, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
     if (this.hasAttribute("stats")) this.querySelector("#readout").textContent = `${this.#about.buildings} buildings, ${fps} frames a second, ${(triangles / 1e6).toFixed(1)} million triangles`;
     this.#frames = 0;
     this.#since = now;
@@ -235,10 +241,16 @@ export class CityScene extends HTMLElement {
     this.#changed = true;
   }
 
+  /* The whole ground with little detail, which the squares are painted over as they arrive. */
+  async #loadWhole() {
+    this.#ground.add(await this.#loadGround(this.#about.whole, -2));
+    this.#changed = true;
+  }
+
   /* The ground comes in flat layers, lowest first, each named after a colour of the map. They
      are painted over each other in that order before anything else, which needs no depth. */
-  async #loadGround() {
-    const { scene } = await models.loadAsync(this.#about.ground);
+  async #loadGround(file, order) {
+    const { scene } = await models.loadAsync(file), model = new THREE.Group();
     const css = getComputedStyle(this), flat = [], standing = [];
     scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -249,24 +261,84 @@ export class CityScene extends HTMLElement {
       shape.setAttribute("color", new THREE.BufferAttribute(colours, 3));
       (name === o.material.name ? standing : flat).push(shape);
     });
-    const look = { vertexColors: true, roughness: .95 };
-    const ground = new THREE.Mesh(mergeGeometries(flat), new THREE.MeshStandardMaterial({ ...look, color: new THREE.Color(1.1, 1.16, 1.04), depthTest: false, depthWrite: false }));
-    const trees = new THREE.Mesh(mergeGeometries(standing), new THREE.MeshStandardMaterial(look));
-    ground.renderOrder = -1;
-    ground.receiveShadow = trees.receiveShadow = trees.castShadow = true;
-    this.#scene.add(ground, trees);
-    this.#changed = true;
+    if (flat.length) model.add(new THREE.Mesh(mergeGeometries(flat), GROUND));
+    if (standing.length) model.add(new THREE.Mesh(mergeGeometries(standing), TREES));
+    for (const mesh of model.children) {
+      mesh.receiveShadow = true;
+      if (mesh.material === GROUND) mesh.renderOrder = order; else mesh.castShadow = true;
+    }
+    return model;
   }
 
-  #loadNearby() {
-    const { tile, west, south, tiles } = this.#about, { target } = this.#controls;
-    for (const [name, file] of Object.entries(tiles)) {
-      if (this.#asked.has(name)) continue;
-      const [column, row] = name.split("-").map(Number), east = west + (column + .5) * tile, north = south + (row + .5) * tile;
-      if (Math.hypot(east - target.x, north + target.z) > REACH) continue;
-      this.#asked.add(name);
-      this.#loadTile(file, east, north).catch(() => this.#asked.delete(name));      // tried again when the view moves
+  /* Ground and bare buildings around the middle of the view, and buildings with their windows around
+     the camera. A square of bare buildings hides those that stand there with their windows. */
+  #loadSquares() {
+    const { tile, block, ground, masses, tiles } = this.#about, { target } = this.#controls, { position } = this.#camera;
+    const fromTarget = (east, north) => Math.hypot(east - target.x, north + target.z) - block * .7;
+    const fromCamera = (east, north) => Math.hypot(east - position.x, position.y, north + position.z) - tile * .5;
+    for (const [name, east, north] of this.#middles(ground, block)) {
+      if (fromTarget(east, north) < REACH) this.#loadSquare("ground", name, east, north, () => this.#loadGround(ground[name], -1));
     }
+    for (const [name, east, north] of this.#middles(masses, block)) {
+      if (fromTarget(east, north) < REACH) this.#loadSquare("masses", name, east, north, () => this.#loadMasses(masses[name]));
+    }
+    for (const [name, east, north] of this.#middles(tiles, tile)) {
+      const far = fromCamera(east, north), square = this.#squares.tiles.get(name);
+      if (far < DETAIL * 1.15) this.#loadSquare("tiles", name, east, north, () => this.#loadModel(tiles[name]));
+      if (!square?.model) continue;
+      if (far > FORGET) this.#forget(name);
+      else square.model.visible = far < DETAIL;
+    }
+    for (const { model } of this.#squares.masses.values()) {
+      if (model) for (const [name, number] of model.userData.tiles) model.setVisibleAt(number, !this.#squares.tiles.get(name)?.model?.visible);
+    }
+  }
+
+  /* [name, east, north] of the middle of each square, in metres. */
+  #middles(files, size) {
+    if (!this.#grids.has(files)) this.#grids.set(files, Object.keys(files).map((name) => {
+      const [column, row] = name.split("-").map(Number);
+      return [name, this.#about.west + (column + .5) * size, this.#about.south + (row + .5) * size];
+    }));
+    return this.#grids.get(files);
+  }
+
+  #loadSquare(kind, name, east, north, load) {
+    const squares = this.#squares[kind];
+    if (squares.has(name)) return;
+    const square = {};
+    squares.set(name, square);
+    load().then((model) => {
+      model.position.set(east, 0, -north);
+      (kind === "ground" ? this.#ground : this.#buildings).add(model);
+      square.model = model;
+      this.#changed = true;
+    }).catch(() => squares.delete(name));                    // tried again when the view moves
+  }
+
+  /* Gives the memory back. The file is still in the browser's cache. */
+  #forget(name) {
+    const { model } = this.#squares.tiles.get(name);
+    this.#buildings.remove(model);
+    model.traverse((o) => o.geometry?.dispose());
+    this.#squares.tiles.delete(name);
+  }
+
+  /* Each material of the file is one tile of buildings. All of them together are drawn in one go. */
+  async #loadMasses(file) {
+    const { scene } = await models.loadAsync(file), parts = [];
+    scene.traverse((o) => o.isMesh && parts.push(o));
+    const sum = (count) => parts.reduce((total, o) => total + count(o.geometry), 0);
+    const all = new THREE.BatchedMesh(parts.length, sum((g) => g.attributes.position.count), sum((g) => g.index.count), MASSES);
+    all.userData.tiles = parts.map((o) => {
+      const { normal } = o.geometry.attributes;              // three bytes padded to four, which a batch would pack
+      o.geometry.setAttribute("normal", new THREE.BufferAttribute(normal.data.array, 4, true));
+      const number = all.addInstance(all.addGeometry(o.geometry));
+      all.setMatrixAt(number, new THREE.Matrix4());
+      return [o.material.name, number];
+    });
+    all.castShadow = all.receiveShadow = true;
+    return all;
   }
 
   /* The simple model first. The detailed one is fetched and shown when the camera comes close. */
@@ -288,13 +360,6 @@ export class CityScene extends HTMLElement {
       landmark.spot.add(landmark.levels[level] = model);
       this.#changed = true;
     }).catch(() => delete landmark.levels[level]);           // tried again when the view moves
-  }
-
-  async #loadTile(file, east, north) {
-    const model = await this.#loadModel(file);
-    model.position.set(east, 0, -north);
-    this.#tiles.add(model);
-    this.#changed = true;
   }
 
   async #loadModel(file) {

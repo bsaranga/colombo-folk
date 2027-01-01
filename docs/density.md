@@ -23,13 +23,30 @@ likely, but never more than certain.
 
 The redder the map, the higher the chance. The **Density** box under the small map also shows it while you work on the land.
 
-Buildings go on parcels, so the list only says how many to expect once a district has been divided.
+The list says how many parcels to expect a building on, once a district has been divided.
+
+## From hotspots to buildings
+
+`python3 scripts/generate-city.py` builds the 3D city again, in about two minutes. Restart the app afterwards.
+For every plot, `scripts/seeds.py`:
+
+1. **Picks one kind of block**, such as shops, villas or works. Each district has its own mix, and some kinds
+   like the water, the railway, a main street or the middle of a hotspot.
+2. **Takes its parcels.** Those of the studio if the plot is divided there, else parcels of a size that suits the kind.
+3. **Rolls a die for each parcel** against the chance at its middle.
+4. **Puts a building on it** that fits, with its front on the street. On a corner it gets two fronts. Villas stand back
+   in a garden, and a row of shops shares its walls.
+
+- Plots that are kept open stay empty. So does the ground of landmarks and station roofs.
+- The dice depend only on the parcel. The same settings give the same city, and making a hotspot stronger adds
+  buildings without changing those that were there.
+- The mix is in `data/blocks.json`. Change a weight there to get, say, more villas in Cinnamon Enclave.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `data/hotspots.json` | the hotspots: `at` is latitude and longitude, `peak` is from 0 to 1. Made when the first one is saved. Commit this |
+| `data/blocks.json` | the kinds of blocks: which districts have them, their parcel size and their buildings |
 | `web/Studio/Hotspots.cs` | the distribution, and how hotspots add up |
-
-Nothing uses the hotspots yet: the 3D city still stands on today's footprints.
+| `scripts/seeds.py` | the steps above. `scripts/test_city.py` checks them on the whole map |

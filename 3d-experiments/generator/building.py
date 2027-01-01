@@ -3,8 +3,8 @@
 Order of work: tidy the outline and turn it so that the entrance faces -y; take porticoes and verandahs
 out of it; stack the storeys; then walls with openings, parts from the kit, mouldings, and the roof.
 
-Two levels: "near" uses the kit's simple shapes, whose detail is in their normal maps, and "far" flat
-pictures of them on plain walls.
+Three levels: "near" uses the kit's simple shapes, whose detail is in their normal maps, "far" flat
+pictures of them on plain walls, and "mass" only bare walls and the planes of the roof.
 """
 from __future__ import annotations
 
@@ -58,6 +58,9 @@ class Building:
     def __init__(self, recipe, level="near"):
         self.prepare(recipe, level)
         self.lay_out()
+        if level == "mass":
+            self.masses()
+            return
         if recipe["type"] == "canopy":
             self.canopy()
             return
@@ -67,6 +70,21 @@ class Building:
         self.portico()
         self.tower()
         self.turrets()
+
+    def masses(self):
+        """Its bulk, for when it is one of thousands."""
+        self.r = {**self.r, "gable": self.r["gable"] if self.r["gable"] == "none" else "plain"}
+        if self.r["type"] == "canopy":
+            self.canopy()
+        else:
+            outer, yards = self.storey(len(self.z) - 2)
+            for outline in (outer, *yards):
+                for a, b, wall in outline.edges():
+                    self.wall(Side(a, b, wall), 0, self.top, [], *self.surface())
+            self.roof()
+            self.turrets()
+        for small in ("kit", "grand", "trim", "trim-open", "stone", "plaster-fallen"):
+            self.mesh.pieces.pop(small, None)
 
     def prepare(self, recipe, level):
         """Colours and materials, and an empty mesh."""
