@@ -10,7 +10,7 @@
   {% if panel.Suggested.size > 0 %}<details{% if panel.Form.Corners == "" %} open{% endif %}><summary>Start from a boundary on the map</summary>
     <p class="choices">{% for s in panel.Suggested %}<a href="{{ s.Href }}" hx-get="{{ s.Href }}">{{ s.Text }}</a> {% endfor %}</p>
   </details>{% endif %}
-  <form method="post" action="{{ panel.Action }}" novalidate {% include 'studio/land/whole' %} hx-post="{{ panel.Action }}" hx-disable="find fieldset" hx-status:422="target:city-map select:city-map swap:outerHTML push:false">
+  <form method="post" action="{{ panel.Action }}" novalidate {% include 'studio/whole' %} hx-post="{{ panel.Action }}" hx-disable="find fieldset" hx-status:422="target:city-map select:city-map swap:outerHTML push:false">
     <fieldset>
       <label>Name <input name="name" value="{{ panel.Form.Name }}" maxlength="60" autocomplete="off"></label>
       <label>How it should feel <textarea name="about" rows="5" placeholder="Crowded: awnings, signs, a trade for each street">{{ panel.Form.About }}</textarea></label>
@@ -35,7 +35,7 @@
       <p class="quiet">Shophouses are about 7 × 25, offices 20 × 32, villas with gardens 32 × 45.</p>
     </fieldset>
   </form>
-  {% if panel.Href != "" %}<form method="post" action="{{ panel.Href }}/delete" {% include 'studio/land/whole' %} hx-post="{{ panel.Href }}/delete" hx-confirm="Delete this district? Its plots stay, its parcels go." hx-push-url="/studio/land">
+  {% if panel.Href != "" %}<form method="post" action="{{ panel.Href }}/delete" {% include 'studio/whole' %} hx-post="{{ panel.Href }}/delete" hx-confirm="Delete this district? Its plots stay, its parcels go." hx-push-url="/studio/land">
     <button class="danger">Delete district</button>
   </form>{% endif %}
 </section>

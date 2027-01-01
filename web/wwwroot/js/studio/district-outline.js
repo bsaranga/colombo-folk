@@ -91,30 +91,25 @@ export class DistrictOutline extends MapPart {
   #grab(e) {
     const knob = e.target.closest("circle");
     if (!knob || e.button || this.#mode !== "change") return;
-    e.stopPropagation();
     const i = +knob.dataset.corner, from = this.#at(e);
     if (knob.classList.contains("between")) this.#corners.splice(i, 0, from);
-    const start = this.#corners[i], dragging = new AbortController(), { signal } = dragging;
-    // On the window, because the knob itself is drawn anew at every step.
-    window.addEventListener("pointermove", (next) => {
-      if (next.pointerId !== e.pointerId) return;
-      const to = this.#at(next);
+    const start = this.#corners[i], { ground } = this.map.projection;
+    this.drag(e, ({ x, y }) => {
+      const to = ground.fromWorld(x, y);
       this.#corners[i] = { e: start.e + to.e - from.e, n: start.n + to.n - from.n };
       this.#save();
-    }, { signal });
-    for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => {
-      dragging.abort();
+    }, () => {
       const count = this.#corners.length;
       if (count > 3 && [i + 1, i + count - 1].some((k) => this.#same(this.#corners[i], this.#corners[k % count]))) this.#corners.splice(i, 1);
       this.#save();
-    }, { signal });
+    });
   }
 
   #same(a, b) { return Math.hypot(a.e - b.e, a.n - b.n) * this.map.camera.k < SAME; }
 
   #at(e) {
-    const { camera, projection } = this.map;
-    return projection.ground.fromWorld((e.clientX - camera.x) / camera.k, (e.clientY - camera.y) / camera.k);
+    const { x, y } = this.under(e);
+    return this.map.projection.ground.fromWorld(x, y);
   }
 
   #save() {

@@ -2,7 +2,8 @@
    under a blue overlay, and parcels once they are large enough to see. Tapping a plot opens its page.
 
    src: address of the plots, see Land.ToDrawing. href: where the page of a plot is, without
-   its id. colours: of the districts, by number. The checkboxes in #layers say what to show.
+   its id; if empty, tapping one does nothing. colours: of the districts, by number. The checkboxes
+   in #layers say what to show. Each section of the studio remembers its own.
 
    <land-focus plot="...">: marks a plot for as long as this is on the page. */
 import { MapPart } from "./map-part.js";
@@ -12,8 +13,8 @@ const RETRY = 3000;
 
 export class LandPlots extends MapPart {
   static #known = {};                 // the plots that were read last, for the next map on this page
-  static #shown = { colours: true, plots: true, parcels: true };
-  #canvas; #pen; #stage; #colours; #ink; #accent; #blue;
+  static #chosen = {};                // what to show, by section
+  #shown; #canvas; #pen; #stage; #colours; #ink; #accent; #blue;
   #plots = [];
   #marked = null;
 
@@ -24,9 +25,10 @@ export class LandPlots extends MapPart {
     this.#colours = this.getAttribute("colours").split(" ");
     const style = getComputedStyle(this);
     [this.#ink, this.#accent, this.#blue] = ["--map-label", "--map-accent", "--plot"].map((name) => style.getPropertyValue(name));
+    this.#shown = LandPlots.#chosen[this.map.getAttribute("section")] ??= {};
     for (const box of this.map.querySelectorAll("#layers input")) {
-      box.checked = LandPlots.#shown[box.value];
-      this.on(box, "change", () => { LandPlots.#shown[box.value] = box.checked; this.#draw(); });
+      box.checked = this.#shown[box.value] ??= box.checked;
+      this.on(box, "change", () => { this.#shown[box.value] = box.checked; this.#draw(); });
     }
     this.on(this.map, "map:camera", () => this.#draw());
     this.on(this.map, "map:tap", (e) => this.#tap(e));
@@ -65,7 +67,7 @@ export class LandPlots extends MapPart {
 
   #draw() {
     const { x, y, k } = this.map.camera, { width, height } = this.map, sharp = Math.min(devicePixelRatio, 2);
-    const canvas = this.#canvas, pen = this.#pen, shown = LandPlots.#shown, v = this.map.view();
+    const canvas = this.#canvas, pen = this.#pen, shown = this.#shown, v = this.map.view();
     if (canvas.width !== Math.round(width * sharp) || canvas.height !== Math.round(height * sharp)) {
       canvas.width = Math.round(width * sharp);
       canvas.height = Math.round(height * sharp);
@@ -95,7 +97,7 @@ export class LandPlots extends MapPart {
   }
 
   #tap(e) {
-    if ("drawing" in this.#stage.dataset || "unsaved" in this.#stage.dataset || e.detail.target.closest("a")) return;
+    if (!this.getAttribute("href") || "drawing" in this.#stage.dataset || "unsaved" in this.#stage.dataset || e.detail.target.closest("a")) return;
     const { x, y } = e.detail, pen = this.#pen;
     pen.setTransform(1, 0, 0, 1, 0, 0);
     const plot = this.#plots.find((p) => p.west <= x && p.east >= x && p.top <= y && p.bottom >= y && pen.isPointInPath(p.shape, x, y, "evenodd"));

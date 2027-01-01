@@ -10,6 +10,7 @@ the city in 3D: real streets, water and plots, with colonial buildings in Fort a
 | [`docs/architecture.md`](docs/architecture.md) | How the app is put together, and how to add a feature |
 | [`docs/map.md`](docs/map.md) | The ground, its coordinates and colours, and the studio's flat map |
 | [`docs/land.md`](docs/land.md) | The studio: naming districts and dividing the land into plots and parcels |
+| [`docs/density.md`](docs/density.md) | The studio: hotspots, where the first buildings go |
 | [`specifications/task-0.md`](specifications/task-0.md), [`specifications/task-1.md`](specifications/task-1.md) | The original briefs for the region and the map |
 
 ## Architectural philosophy
@@ -94,6 +95,7 @@ tests/                tests that run the app in memory
 scripts/              the offline map pipeline (Python)
 data/landmarks.json   names and texts of landmarks, by OpenStreetMap id
 data/districts.json   the districts, as decided in the studio
+data/hotspots.json    where the first buildings gather, also from the studio
 data/suburbs.json     names of suburbs, and what they are known for
 data/region/          boundary, clipped extract, extracted layers
 data/osm/             country extract

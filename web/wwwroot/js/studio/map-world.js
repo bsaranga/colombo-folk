@@ -1,4 +1,4 @@
-/* <map-world>: what lies over the ground: names, and the line being drawn. Keeps them in place
+/* <map-world>: what lies over the ground: density, names, and what is being drawn. Keeps them in place
    and hides names that would overlap. The server draws the <svg> inside it. */
 import { MapPart } from "./map-part.js";
 
@@ -23,8 +23,8 @@ export class MapWorld extends MapPart {
     if (zoomed) this.#placeLabels();
   }
 
-  /* Hide any label that would overlap one already placed. Districts come first in the
-     document, then landmarks, so they win over suburb names. */
+  /* Hide any label that would overlap one already placed. The names that lead
+     somewhere come first in the document, then landmarks, so they win over suburb names. */
   #placeLabels() {
     const { k } = this.map.camera, placed = [];
     for (const l of this.#labels) {

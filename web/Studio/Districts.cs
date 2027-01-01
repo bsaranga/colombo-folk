@@ -90,7 +90,7 @@ public sealed class LandOffice(IWebHostEnvironment env, IOptions<StudioOptions> 
         try
         {
             var before = File.Exists(_plan) ? await File.ReadAllTextAsync(_plan, stop) : null;
-            Write(ToText(change(Plan)));
+            SafeFile.Write(_plan, ToText(change(Plan)));
             // Not stopped when the browser goes away: the plan and the land have to match.
             string? error;
             try
@@ -102,20 +102,13 @@ public sealed class LandOffice(IWebHostEnvironment env, IOptions<StudioOptions> 
                 error = e.Message;      // Python is not installed, for example
             }
             if (error is null) return null;
-            if (before is null) File.Delete(_plan); else Write(before);
+            if (before is null) File.Delete(_plan); else SafeFile.Write(_plan, before);
             return $"The land could not be divided. {error}";
         }
         finally
         {
             _one.Release();
         }
-    }
-
-    private void Write(string text)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(_plan)!);
-        File.WriteAllText(_plan + ".new", text);
-        File.Move(_plan + ".new", _plan, overwrite: true);
     }
 
     /// <summary>One line for each district and plot, so that changes are easy to read in git.</summary>

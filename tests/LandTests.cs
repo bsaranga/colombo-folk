@@ -53,7 +53,7 @@ public sealed class LandTests : IClassFixture<WebApplicationFactory<Program>>, I
     {
         var path = InFolder($"{Guid.NewGuid():N}.py");
         File.WriteAllText(path, script);
-        return factory.WithWebHostBuilder(host => host.UseSetting("Studio:Districts", InFolder("districts.json"))
+        return factory.WithWebHostBuilder(host => host.UseSetting("Studio:Districts", InFolder("districts.json")).UseSetting("Studio:Hotspots", InFolder("hotspots.json"))
             .UseSetting("Studio:Land", InFolder("land.json")).UseSetting("Studio:LandScript", path));
     }
 
@@ -73,7 +73,7 @@ public sealed class LandTests : IClassFixture<WebApplicationFactory<Program>>, I
         Assert.Contains("\"parcels\":null}\n", file);
 
         var page = await response.Content.ReadAsStringAsync();
-        Assert.Matches("<a class=\"district\" href=\"/studio/land/cinnamon-gardens\".*?>Cinnamon Gardens</text>", page);
+        Assert.Matches("<a class=\"name\" href=\"/studio/land/cinnamon-gardens\".*?>Cinnamon Gardens</text>", page);
         Assert.Contains("2 plots, 1.0 hectares. Not divided into parcels.", page);
         Assert.Contains("name=\"corners\" value=\"6.932300 79.843000, ", page);
     }

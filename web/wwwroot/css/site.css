@@ -64,7 +64,7 @@ header [aria-current] { font-weight: 600; text-decoration: none; }
 .studio dl { margin: 6px 0 0; line-height: 1.4; }
 .studio dt { font-weight: 600; margin-top: 8px; }
 .studio dd { margin: 0; opacity: .85; }
-.studio district-outline { display: grid; gap: 6px; }
+.studio :is(district-outline, hotspot-circle) { display: grid; gap: 6px; }
 .studio .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
 .studio .choice { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
 .studio .choice input { width: auto; margin: 0; accent-color: var(--accent); }

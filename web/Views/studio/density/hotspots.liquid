@@ -1,0 +1,10 @@
+<section class="studio">
+  <h2>Density</h2>
+  <p>{{ panel.Facts }}</p>
+  <p class="quiet">The first buildings gather around hotspots. The redder the map, the likelier a parcel there starts with one.</p>
+  <p><a class="action" href="/studio/density/new" hx-get="/studio/density/new">New hotspot</a></p>
+  <ul>
+    {% for h in panel.Hotspots %}<li><a href="{{ h.Href }}" hx-get="{{ h.Href }}">{{ h.Text }}</a> <span class="quiet">{{ h.Note }}</span></li>
+    {% endfor %}
+  </ul>
+</section>

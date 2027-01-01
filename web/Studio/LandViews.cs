@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
-using ColomboFolk.Rendering;
 using ColomboFolk.World;
 
 namespace ColomboFolk.Studio;
@@ -77,51 +75,4 @@ public sealed record PlotPanel(
             [new("district", rest, choice == "district"), new("own", "Parcels of its own size", choice == "own"), new("open", "Keep it open, without parcels", choice == "open")],
             front ?? size.Front.ToString("0.#", CultureInfo.InvariantCulture), depth ?? size.Depth.ToString("0.#", CultureInfo.InvariantCulture), problem);
     }
-}
-
-/// <summary>A name on the map. X and Y are metres east and south of the map origin.</summary>
-public sealed record LandLabel(string Text, string Href, double X, double Y, string Colour);
-
-/// <summary>What the map-ground component needs to load tiles: the address of each by "column-row".</summary>
-public sealed record LevelView(double Size, double Until, IReadOnlyDictionary<string, string> Tiles)
-{
-    public static LevelView From(TileLevel level, int number, Assets assets) => new(
-        level.Size, level.Until, level.Tiles.ToDictionary(t => t, t => assets.Url($"/map/{number}/{t}.svg")));
-}
-
-/// <summary>The map seen from straight above. Its units are metres, Y pointing south.</summary>
-public sealed record LandMapView(
-    string Bounds, double OriginE, double OriginN, string Start, double Closest, double Farthest, string Levels, string Overview, string Minimap,
-    string Plots, string Colours, IReadOnlyList<LandLabel> Districts, IReadOnlyList<LandLabel> Landmarks, IReadOnlyList<LandLabel> Suburbs, string PanelTemplate, object? Panel)
-{
-    public static LandMapView From(LandOffice office, WorldMap world, StartView start, ZoomLimits zoom, Assets assets, string panelView, object? panel)
-    {
-        var (land, plan) = (office.Land, office.Plan);
-        var colours = plan.Districts.Select((_, i) => ColourOf(i)).ToList();
-        var at = world.Projection.ToGround(start.Lat, start.Lon);
-        var named = plan.Districts.Select(d => d.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return new(
-            Numbers(world.Bounds), world.OriginE, world.OriginN,
-            Numbers(at.East, -at.North, Math.Max(start.Width, 1500)), zoom.Closest, zoom.Farthest,
-            JsonSerializer.Serialize(world.Levels.Select((level, n) => LevelView.From(level, n, assets)), JsonSerializerOptions.Web),
-            assets.Url("/map/0/0-0.svg"), assets.Url("/map/mini.svg"),
-            land is null ? "" : $"/studio/land/plots?v={land.Version}", string.Join(' ', colours),
-            [.. plan.Districts.Select((d, i) => (d, i)).Where(x => land?.Labels.ContainsKey(x.d.Slug) is true)
-                .Select(x => new LandLabel(x.d.Name, $"/studio/land/{x.d.Slug}", land!.Labels[x.d.Slug][0], -land.Labels[x.d.Slug][1], colours[x.i]))],
-            [.. world.Places.Select(p => new LandLabel(p.Name, "", p.East, -p.North, ""))],
-            [.. world.Suburbs.Where(s => !named.Contains(s.Name)).Select(s => new LandLabel(s.Name, "", s.East, -s.North, ""))],
-            panelView, panel);
-    }
-
-    /// <summary>Districts next to each other in the list get colours far apart. Any number will do.</summary>
-    private static string ColourOf(int number) => $"#{string.Concat(Rgb(number * 137.5 % 360).Select(v => v.ToString("x2")))}";
-
-    private static IEnumerable<int> Rgb(double hue) => new[] { 0, 8, 4 }.Select(n =>
-    {
-        const double Strength = .62, Light = .55;
-        var k = (n + hue / 30) % 12;
-        return (int)Math.Round(255 * (Light - Strength * Math.Min(Light, 1 - Light) * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1))));
-    });
-
-    private static string Numbers(params double[] values) => string.Join(' ', values.Select(v => v.ToString("0.#", CultureInfo.InvariantCulture)));
 }

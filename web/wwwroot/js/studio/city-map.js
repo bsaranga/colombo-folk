@@ -33,6 +33,7 @@ export class CityMap extends HTMLElement {
   #width = 0;
   #pointers = new Map();
   #travelled = 0;
+  #pressed = false;      // a pointer went down on the map, and no click has come of it yet
 
   connectedCallback() {
     const numbers = (name) => this.getAttribute(name).split(" ").map(Number);
@@ -170,6 +171,7 @@ export class CityMap extends HTMLElement {
   #press(e) {
     if (e.button) return;
     if (!this.#pointers.size) this.#travelled = 0;
+    this.#pressed = true;
     this.#pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
 
@@ -201,12 +203,15 @@ export class CityMap extends HTMLElement {
     if (!this.#pointers.size) this.#stage.classList.remove("dragging");
   }
 
-  // Captured, so the end of a drag never reaches the link under the pointer.
+  // Captured, so the end of a drag never reaches the link under the pointer. The end of dragging a
+  // knob is a click as well, but the map was not pressed.
   #click(e) {
     const byPointer = e.detail > 0;   // Enter on a link also clicks, with detail 0
+    const pressed = this.#pressed;
+    this.#pressed = false;
     const { camera } = this;
     const at = { x: (e.clientX - camera.x) / camera.k, y: (e.clientY - camera.y) / camera.k, target: e.target };
-    if (byPointer && (this.#travelled > 5 || !this.dispatchEvent(new CustomEvent("map:tap", { detail: at, cancelable: true })))) {
+    if (byPointer && (!pressed || this.#travelled > 5 || !this.dispatchEvent(new CustomEvent("map:tap", { detail: at, cancelable: true })))) {
       e.preventDefault();
       e.stopPropagation();
     } else if (!e.target.closest("a")) this.#closePanel();

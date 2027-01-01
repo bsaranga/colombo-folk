@@ -24,6 +24,14 @@ public sealed record WorldMap(
 {
     public Projection Projection => new(OriginE, OriginN);
 
+    /// <summary>Whether a position is on the studio's map.</summary>
+    public bool Contains(double lat, double lon)
+    {
+        if (lat is < 6 or > 8 || lon is < 79 or > 81) return false;     // the projection is only right near Colombo
+        var (x, y) = (Projection.ToGround(lat, lon).East, -Projection.ToGround(lat, lon).North);
+        return x >= Bounds[0] && x <= Bounds[0] + Bounds[2] && y >= Bounds[1] && y <= Bounds[1] + Bounds[3];
+    }
+
     public Place? Find(string slug) => Places.FirstOrDefault(p => p.Slug == slug);
 
     /// <summary>The closest landmarks to a point, leaving out any standing exactly on it.</summary>

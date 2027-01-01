@@ -1,0 +1,27 @@
+<section class="studio">
+  <a class="close" href="/studio/density" hx-get="/studio/density" data-close aria-label="Close">×</a>
+  <h2>{{ panel.Heading }}</h2>
+  <p><a href="/studio/density" hx-get="/studio/density">All hotspots</a></p>
+  {% if panel.Problems.size > 0 %}<ul class="problem" role="alert">{% for p in panel.Problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+  {% if panel.Places.size > 0 %}<details{% if panel.Form.At == "" %} open{% endif %}><summary>Start at a place on the map</summary>
+    <p class="choices">{% for p in panel.Places %}<a href="{{ p.Href }}" hx-get="{{ p.Href }}">{{ p.Text }}</a> {% endfor %}</p>
+  </details>{% endif %}
+  <form method="post" action="{{ panel.Action }}" novalidate {% include 'studio/whole' %} hx-post="{{ panel.Action }}" hx-disable="find fieldset" hx-status:422="target:city-map select:city-map swap:outerHTML push:false">
+    <fieldset>
+      <label>Name <input name="name" value="{{ panel.Form.Name }}" maxlength="60" autocomplete="off"></label>
+      <hotspot-circle slug="{{ panel.Slug }}" reach="{{ panel.Reach }}">
+        <input type="hidden" name="at" value="{{ panel.Form.At }}">
+        <p class="quiet" data-help role="status"></p>
+        <p class="pair">
+          <label>Peak density, % <input name="peak" type="number" min="1" max="100" step="any" value="{{ panel.Form.Peak }}"></label>
+          <label>Spread, metres <input name="spread" type="number" min="10" max="3000" step="any" value="{{ panel.Form.Spread }}"></label>
+        </p>
+      </hotspot-circle>
+      <p class="tools"><button class="main">Save</button></p>
+      <p class="quiet">The peak is the chance that a parcel in the middle starts with a building. On the dashed ring, one spread out, 61% of that is left. Three spreads out, almost nothing.</p>
+    </fieldset>
+  </form>
+  {% if panel.Href != "" %}<form method="post" action="{{ panel.Href }}/delete" {% include 'studio/whole' %} hx-post="{{ panel.Href }}/delete" hx-confirm="Delete this hotspot?" hx-push-url="/studio/density">
+    <button class="danger">Delete hotspot</button>
+  </form>{% endif %}
+</section>

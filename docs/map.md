@@ -2,14 +2,14 @@
 
 The ground of the game comes from real map data, which `scripts/generate-map.py` reads. It is
 drawn twice: in 3D for players (`scripts/generate-city.py`, [architecture.md](architecture.md#the-3d-city)),
-and as a flat map for the studio ([land.md](land.md)). Coordinates, features, `Start` and the ground colours
+and as a flat map for the studio ([land.md](land.md), [density.md](density.md)). Coordinates, features, `Start` and the ground colours
 below are the same for both. The rest is about the flat map.
 
 It is seen from straight above, north up, in three layers moved by the same camera:
 
 - **The ground** comes from tiles in `web/wwwroot/map/`, generated offline.
 - **The land**, districts, plots and parcels, is drawn on a canvas.
-- **The names** are rendered by the server into the page (`web/Views/studio/land/map.liquid`).
+- **The names and the density** are rendered by the server into the page (`web/Views/studio/map.liquid`).
 
 `Start` in `web/appsettings.json` sets the middle of the first view, and its width: 500 m for players, at
 least 1,500 m in the studio. `Zoom` sets how close and how far the flat map goes: until 100 m of ground reaches

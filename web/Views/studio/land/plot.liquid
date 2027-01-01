@@ -5,7 +5,7 @@
   <p>{% if panel.District %}In <a href="{{ panel.District.Href }}" hx-get="{{ panel.District.Href }}">{{ panel.District.Text }}</a>. {% else %}In no district. {% endif %}{{ panel.Facts }}</p>
   {% for name in panel.Landmarks %}<p>{{ name }} has its own parcel here.</p>{% endfor %}
   {% if panel.Problem %}<p class="problem" role="alert">{{ panel.Problem }}</p>{% endif %}
-  <form method="post" action="/studio/land/plots/{{ panel.Id }}" novalidate {% include 'studio/land/whole' %} hx-post="/studio/land/plots/{{ panel.Id }}" hx-disable="find fieldset" hx-status:422="target:city-map select:city-map swap:outerHTML push:false">
+  <form method="post" action="/studio/land/plots/{{ panel.Id }}" novalidate {% include 'studio/whole' %} hx-post="/studio/land/plots/{{ panel.Id }}" hx-disable="find fieldset" hx-status:422="target:city-map select:city-map swap:outerHTML push:false">
     <fieldset>
       {% for c in panel.Choices %}<label class="choice"><input type="radio" name="parcels" value="{{ c.Value }}"{% if c.Chosen %} checked{% endif %}> {{ c.Text }}</label>
       {% endfor %}

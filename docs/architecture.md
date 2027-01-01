@@ -30,8 +30,9 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
 | `/places/{slug}` | one place and its neighbours |
 | `/buildings/{slug}` | one building and its neighbours |
 
-In development there is also `/studio/land`, where the land is divided on a flat map ([land.md](land.md)).
-`/studio` leads there.
+In development there is also the studio, which works on a flat map: `/studio/land` divides the land
+([land.md](land.md)), and `/studio/density` says where the first buildings go ([density.md](density.md)).
+`/studio` leads to the land.
 
 Opened directly, each URL is a full page: the city with that panel. When htmx asks
 for the same URL it sends `HX-Request-Type: partial` and gets only the panel, since
@@ -85,7 +86,7 @@ buildings are scenery, and nothing changes while you look.
 web/World/       places and suburbs: data, endpoints, view models
 web/Buildings/   buildings that players can open
 web/City/        what the page of the 3D city needs
-web/Studio/      districts, plots and parcels (land.md); development only
+web/Studio/      districts, plots and parcels (land.md), hotspots (density.md); development only
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
 web/wwwroot/js/  main.js, components/ (web components), three/ (r188), htmx 4.0.2, and studio/ for its flat map
@@ -113,21 +114,23 @@ The studio's flat map has its own, in `web/wwwroot/js/studio/`:
 |---|---|
 | `<city-map>` | the camera: pan, zoom, start view, readout; surrounds everything below |
 | `<map-ground>` | loads the ground tiles on screen and joins them |
-| `<map-world>` | the names, and the line being drawn; hides names that would overlap |
+| `<map-world>` | the density, the names, and what is being drawn; hides names that would overlap |
 | `<mini-map>` | the overview; click or drag to move |
 | `<land-plots>` | draws plots and parcels on a canvas, and opens the one that is tapped |
 | `<land-focus>` | marks a plot while it is on the page |
 | `<district-outline>` | draws the line round a district and writes it into the form |
+| `<hotspot-circle>` | places a hotspot, sets its spread, and writes both into the form |
 
 - **The server renders the content; a component adds behaviour to it.** No shadow DOM, so
   htmx, the stylesheets and the server's HTML work inside components as anywhere else.
 - **The server steers the city with HTML.** A panel that contains `<map-focus>` moves the
   camera when htmx swaps it in, and lets go when it is swapped out.
 - **Parts of the flat map talk to the map, not to each other.** A part extends `MapPart`, which gives it
-  `this.map` and `this.on(...)`, a listener that ends when the element leaves the page.
+  `this.map`, `this.on(...)`, a listener that ends when the element leaves the page, and `this.drag(...)` for knobs.
   The map's methods and events are listed at the top of `city-map.js`.
 - **Replacing the whole flat map** is also fine: target and select `city-map`. The new one looks
-  at the same ground. htmx settling is off (`_layout.liquid`), as it would undo what the
+  at the same ground. Going back does the same, because that may be to another section; `hx-history-elt`
+  has to be around `city-map`, not on it, or htmx keeps the old one. htmx settling is off (`_layout.liquid`), as it would undo what the
   components set on it.
 - **Not inside SVG.** Browsers do not allow custom elements there, so `<map-world>` looks
   after all names at once.

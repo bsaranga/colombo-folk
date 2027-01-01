@@ -22,18 +22,28 @@ mini-map svg { display: block; width: 100%; }
 mini-map circle { fill: var(--map-label); stroke: var(--map-label-halo); stroke-width: 50; }
 mini-map rect { fill: var(--map-accent); stroke: var(--map-label); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
-/* The line round a district, and the knobs to change it with. */
+/* Where the first buildings go. All of one colour, so that circles laid over each other add up; the
+   whole is see-through, so that the streets stay visible. */
+city-map { --heat: #c8310c; }
+#heat { opacity: .75; }
+#heat-fill stop { stop-color: var(--heat); }
+#heat circle { fill: url(#heat-fill); }
+city-map:has(#layers [value="density"]:not(:checked)) #heat { display: none; }
+#world [hidden] { display: none; }
+
+/* The line round a district or the ring of a hotspot, and the knobs to change it with. */
+.ring { fill: none; stroke: var(--map-label); stroke-width: 2px; stroke-dasharray: 7 4; vector-effect: non-scaling-stroke; }
 #interactions { pointer-events: none; }
 .outline polygon { fill: var(--map-accent); fill-opacity: .06; stroke: var(--map-label); stroke-width: 2.5px; stroke-dasharray: 7 4; vector-effect: non-scaling-stroke; }
-.outline circle { r: calc(6px * var(--mpp)); fill: #fff; stroke: var(--map-label); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: auto; cursor: grab; touch-action: none; }
+:is(.outline circle, .knob) { r: calc(6px * var(--mpp)); fill: #fff; stroke: var(--map-label); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: auto; cursor: grab; touch-action: none; }
 .outline circle.between { r: calc(4px * var(--mpp)); fill: var(--map-accent); }
 .outline.drawing circle { pointer-events: none; }
 #stage[data-drawing], #stage[data-drawing] a { cursor: crosshair; }
 
-#labels .district { pointer-events: auto; cursor: pointer; outline: none; }
-#labels .district text { font-weight: 700; font-size: 14px; stroke-width: 4px; }
-#labels .district:is(:hover, :focus-visible) text { fill: #000; text-decoration: underline; }
-#stage[data-drawing] #labels .district { pointer-events: none; }
+#labels .name { pointer-events: auto; cursor: pointer; outline: none; }
+#labels .name text { font-weight: 700; font-size: 14px; stroke-width: 4px; }
+#labels .name:is(:hover, :focus-visible) text { fill: #000; text-decoration: underline; }
+#stage[data-drawing] #labels .name { pointer-events: none; }
 
 /* Labels keep a constant size on screen. */
 #labels text {
