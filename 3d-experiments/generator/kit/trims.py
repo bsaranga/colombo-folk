@@ -38,22 +38,26 @@ def cornice(p, x0, x1):
 
 @trim("cornice-plain", [(.03, 0), (.06, .1), (.17, .2), (.24, .3), (.24, .35), (0, .37)], far=[0, 3, 5])
 def cornice_plain(p, x0, x1):
+    """Cornice without dentils, for lesser walls."""
     cove = [(.06 + .11 * (1 - math.cos(t)), .1 + .1 * math.sin(t)) for t in [math.pi / 2 * i / 8 for i in range(9)]]
     p.extrude([(0, 0), (.03, 0), (.03, .05), (.045, .055), (.05, .075), (.045, .095), *cove, (.18, .2), (.18, .235), (.2, .24), (.225, .265), (.235, .3), (.24, .3), (.24, .35), (0, .37)], x0, x1, "white")
 
 
 @trim("string", [(.02, 0), (.09, .11), (.1, .2), (0, .23)], far=[0, 2, 3])
 def string(p, x0, x1):
+    """String course: marks a floor on British walls."""
     p.extrude([(0, 0), (.02, 0), (.02, .04), (.035, .045), (.045, .07), (.075, .1), (.09, .105), (.09, .12), (.1, .12), (.1, .2), (0, .23)], x0, x1, "white")
 
 
 @trim("base", [(0, 0), (.07, .02), (.07, .1), (0, .17)], far=[0, 2, 3])
 def base(p, x0, x1):
+    """Foot of a wall, on top of the plinth."""
     p.extrude([(0, 0), (.055, .0), (.07, .015), (.075, .045), (.065, .075), (.045, .09), (.045, .1), (.02, .13), (.012, .165), (0, .17)], x0, x1, "white")
 
 
 @trim("rail", [(-.14, 0), (.14, 0), (.19, .05), (.19, .13), (0, .17), (-.19, .13), (-.19, .05), (-.14, 0)], far=[2, 3, 5, 6], wall=False)
 def rail(p, x0, x1):
+    """Handrail on top of a balustrade."""
     p.extrude([(-.14, 0), (.14, 0), (.15, .02), (.17, .03), (.185, .05), (.185, .06), (.195, .06), (.195, .125), (.17, .14), (0, .17), (-.17, .14), (-.195, .125), (-.195, .06), (-.185, .06), (-.185, .05), (-.17, .03), (-.15, .02), (-.14, 0)], x0, x1, "white")
 
 
@@ -65,6 +69,7 @@ def coping(p, x0, x1):
 
 @trim("archivolt", [(0, 0), (.05, 0), (.06, .14), (.09, .19), (.09, .23), (0, .25)], far=[1, 4])
 def archivolt(p, x0, x1):
+    """Moulding around an arch."""
     p.extrude([(0, 0), (.045, .0), (.045, .06), (.055, .06), (.055, .13), (.065, .14), (.08, .17), (.09, .175), (.09, .23), (0, .25)], x0, x1, "white")
 
 
@@ -83,6 +88,7 @@ def quoin(p, x0, x1):
 
 @trim("balustrade", [(0, 0), (0, .62)], see_through=True, wall=False)
 def balustrade(p, x0, x1):
+    """Turned balusters, for parapets and upper verandahs."""
     for x in every(.25, x0, x1, .125):
         p.box(x - .07, x + .07, -.07, .07, 0, .05, "white")
         p.turned([(.045, .05), (.055, .065), (.04, .085), (.045, .1), (.07, .16), (.078, .21), (.07, .27), (.045, .36), (.033, .44), (.035, .5), (.05, .52), (.05, .535), (.036, .55), (.055, .57)], "white", 28, x, 0)
@@ -91,6 +97,7 @@ def balustrade(p, x0, x1):
 
 @trim("railing-iron", [(0, 0), (0, .95)], slot="plain", see_through=True, wall=False)
 def railing_iron(p, x0, x1):
+    """Wrought iron with rings and scrolls."""
     for z, t in ((.06, .02), (.78, .015), (.92, .03)):
         p.box(x0, x1, -.02, .02, z, z + t, "iron")
     for x in every(.125, x0, x1):
@@ -139,17 +146,20 @@ def eaves(p, x0, x1):
 
 @trim("beam", [(-.13, 0), (.13, 0), (.13, .26), (-.13, .26), (-.13, 0)], slot="plain", far=[1, 2], wall=False)
 def beam(p, x0, x1):
+    """Teak beam on top of verandah columns."""
     p.box(x0, x1, -.13, .13, 0, .26, "teak", skip="lr")
 
 
 @trim("fascia", [(.02, 0), (.02, .22)], slot="trim")
 def fascia(p, x0, x1):
+    """Painted board along the edge of the eaves."""
     p.box(x0, x1, -.02, 0, 0, .22, "paint", skip="lr")
     p.box(x0, x1, -.032, -.02, .16, .2, "paint", skip="lr")
 
 
 @trim("ridge", [(.2, -.07), (.13, .07), (0, .13), (-.13, .07), (-.2, -.07)], slot="roof", far=[0, 2, 4], wall=False)
 def ridge(p, x0, x1):
+    """Clay ridge tiles, for ridges and hips."""
     half = lambda r, lift: [(r * math.cos(t), lift + r * math.sin(t)) for t in [math.pi * i / 14 for i in range(15)]]
     p.extrude([(.21, -.09), *[(a, b - .03) for a, b in half(.13, 0)], (-.21, -.09)], x0, x1, "white")
     for x in every(.4, x0, x1):

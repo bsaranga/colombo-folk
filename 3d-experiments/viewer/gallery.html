@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parts gallery</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/": "./vendor/three/"}}</script>
+<script type="module" src="gallery.js"></script>
+<main id="gallery"></main>
+<dialog id="show" aria-labelledby="name">
+  <canvas></canvas>
+  <form method="dialog">
+    <h2 id="name"></h2>
+    <p id="about"></p>
+    <dl id="facts"></dl>
+    <label>Detail <select name="level"><option value="near">near</option><option value="mid" id="mid">middle</option><option value="far">far (flat picture)</option></select></label>
+    <label>Show <select name="mode"><option value="finished">finished</option><option value="shape">shape only</option><optgroup label="One map by itself"><option value="colour">colour</option><option value="normal">normal</option><option value="rough">roughness</option><option value="shade">occlusion</option></optgroup></select></label>
+    <label>Light from <input name="light" type="range" min="-85" max="85" value="-60" aria-label="Direction of the light, left to right"></label>
+    <label>Triangles <input name="lines" type="checkbox"></label>
+    <fieldset id="colours"><legend>Colours</legend></fieldset>
+    <nav><button type="button" name="step" value="-1">← Previous</button><button type="button" name="step" value="1">Next →</button><button value="close">Close</button></nav>
+  </form>
+</dialog>
+</html>

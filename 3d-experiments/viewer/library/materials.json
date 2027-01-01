@@ -1,5 +1,58 @@
 {
-  "textured": ["plaster", "plaster-jointed", "plaster-worn", "brick", "stone", "roof-round", "roof-flat", "floor-checker", "floor-tile", "kit", "trim"],
-  "cutouts": {"trim-open": "trim"},
-  "stains": ["plaster-fallen", "stain-run", "stain-damp"]
+ "surfaces": {
+  "plaster": {
+   "size": 2.0,
+   "use": "limewashed walls; tinted by colours.walls"
+  },
+  "plaster-jointed": {
+   "size": 1.8,
+   "use": "stucco lined out as stone blocks, for British ground floors"
+  },
+  "plaster-worn": {
+   "size": 2.4,
+   "use": "damp, patched walls (condition: worn)"
+  },
+  "brick": {
+   "size": 1.4,
+   "use": "British red brick walls"
+  },
+  "stone": {
+   "size": 3.0,
+   "use": "plinths and steps"
+  },
+  "roof-round": {
+   "size": 2.5,
+   "use": "half-round clay tiles, the Dutch-period roof"
+  },
+  "roof-flat": {
+   "size": 2.9,
+   "use": "interlocking 'Calicut' tiles, the British-period roof"
+  },
+  "floor-checker": {
+   "size": 2.1,
+   "use": "black and white verandah floors"
+  },
+  "floor-tile": {
+   "size": 2.0,
+   "use": "plain clay floor tiles"
+  }
+ },
+ "stains": {
+  "plaster-fallen": {
+   "size": 1.4,
+   "use": "four holes in plaster with brick showing, laid on walls as patches (condition: damaged, derelict)"
+  },
+  "stain-run": {
+   "size": 2.0,
+   "use": "rain stains below ledges"
+  },
+  "stain-damp": {
+   "size": 2.0,
+   "use": "damp and moss rising from the ground"
+  }
+ },
+ "cutouts": {
+  "trim-open": "trim",
+  "props-open": "props"
+ }
 }

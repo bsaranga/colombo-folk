@@ -9,6 +9,8 @@ Colonial buildings for the 3D game, generated from a plot outline and a few choi
 | [generator/](generator/README.md) | Recipe in, `.glb` out. **Start here.** |
 | [library/references/](library/references/README.md) | 45 photographs of real buildings, by element, with what to take from each |
 | [library/textures/](library/textures/README.md) | Free (CC0) textures and the script that fetches them |
+| [library/models/](library/models/README.md) | Free (CC0) street things: lamps, carts, casks, plants, each for three distances |
+| `library/sky.py` | Makes the sky that lights everything, from a free (CC0) photograph |
 | [viewer/](viewer/) | Shows the results in three.js, as the game will |
 
 ## Try it
@@ -20,7 +22,8 @@ python3 generate.py build recipes/*.json
 python3 ../viewer/serve.py
 ```
 
-- <http://localhost:8770> one building; choose the view and level of detail
+- <http://localhost:8770> one building; choose the view and level of detail, or add street things
+- <http://localhost:8770/gallery.html> every window, door, column, moulding, street thing and surface by itself
 - <http://localhost:8770/sheet.html> all of them side by side
 - <http://localhost:8770/block.html> those with map coordinates, in their real places
 

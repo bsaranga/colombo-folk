@@ -17,9 +17,9 @@ PARTS = {}
 
 
 def part(name, **facts):
-    """Register a class with `high`, `low` and optionally `card`."""
+    """Register a class with `high`, `low` and optionally `card`. Instead of `high`: `model`, a free one from horrd.com."""
     def keep(cls):
-        PARTS[name] = {"about": cls.__doc__, "high": cls.high, "low": cls.low, "card": getattr(cls, "card", None), "bevel": facts.pop("bevel", .006), "facts": facts}
+        PARTS[name] = {"about": cls.__doc__, "high": getattr(cls, "high", None), "model": getattr(cls, "model", None), "low": cls.low, "card": getattr(cls, "card", None), "bevel": facts.pop("bevel", .006), "facts": facts}
         return cls
     return keep
 
@@ -687,27 +687,18 @@ class Vent:
 
 @part("lamp", kind="ornament", height=.9)
 class Lamp:
-    """Wall lantern on an iron bracket."""
-    card = [("plain", -.16, .16, 0, .9)]
-
-    def high(p):
-        p.box(-.05, .05, -.02, 0, .15, .75, "iron")
-        p.tube([(0, 0, .3), (0, -.18, .34), (0, -.36, .5), (0, -.42, .7), (0, -.42, .82)], .016, "iron", 8)
-        p.at(0, -.42, 0)
-        for z0, z1, a, b in ((.36, .7, .09, .13),):
-            for turn in range(4):
-                p.at(0, -.42, 0, turn * 90)
-                p.add([(-a, -a, z0), (a, -a, z0), (b, -b, z1), (-b, -b, z1)], [((0, 1, 2, 3), [(0, 0), (1, 0), (1, 1), (0, 1)])], "glow")
-                p.tube([(-a, -a, z0), (-b, -b, z1)], .01, "iron", 6)
-                p.add([(-.15, -.15, z1), (.15, -.15, z1), (.02, -.02, z1 + .14), (-.02, -.02, z1 + .14)], [((0, 1, 2, 3), [(0, 0), (1, 0), (1, 1), (0, 1)])], "iron")
-        p.at()
+    """Wall lantern on a bracket."""
+    card = [("plain", -.14, .14, .1, .6)]
+    model = {"id": "universal-home-921-collection37-cc0", "scale": 2}
 
     def low(p):
-        p.box(-.05, .05, -.02, 0, .15, .75, "plain", skip="k")
-        p.box(-.016, .016, -.42, 0, .8, .83, "plain", skip="k")
+        p.box(-.09, .09, -.045, 0, .3, .64, "plain", skip="k")
+        p.tube([(0, -.05, .56), (0, -.08, .7), (0, -.16, .81), (0, -.28, .835), (0, -.36, .78), (0, -.382, .69)], .014, "plain", 3)
         for turn in range(4):
-            p.at(0, -.42, 0, turn * 90)
-            p.add([(-.09, -.09, .36), (.09, -.09, .36), (.13, -.13, .7), (-.13, -.13, .7), (0, 0, .85)], [((0, 1, 2, 3), [(0, 0), (.2, 0), (.2, .34), (0, .34)]), ((3, 2, 4), [(0, 0), (.3, 0), (.15, .2)])], "plain")
+            p.at(0, -.382, 0, turn * 90)
+            for z0, z1, a, b in ((.085, .45, .11, .156), (.445, .62, .165, .05)):
+                p.add([(-a, -a, z0), (a, -a, z0), (b, -b, z1), (-b, -b, z1)], [((0, 1, 2, 3), [(-a, z0), (a, z0), (b, z1), (-b, z1)])], "plain")
+            p.add([(-.05, -.05, .62), (.05, -.05, .62), (0, 0, .72)], [((0, 1, 2), [(-.05, 0), (.05, 0), (0, .11)])], "plain")
         p.at()
 
 

@@ -14,7 +14,7 @@ class Server(ThreadingHTTPServer):
 
 
 class Files(SimpleHTTPRequestHandler):
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".glb": "model/gltf-binary", ".webp": "image/webp"}
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".glb": "model/gltf-binary", ".webp": "image/webp", ".avif": "image/avif"}
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-cache")

@@ -1,0 +1,18 @@
+{
+  "lamp-post": {"id": "ph-street_lamp_01", "about": "Cast-iron gas lamp on a post.", "triangles": 1400},
+  "bench": {"id": "universal-home-904-collection36-cc0", "about": "Garden bench: teak slats on cast-iron ends.", "triangles": 1500},
+  "gate": {"id": "universal-city-h215-garden-gate-cc0", "about": "Wrought-iron garden gate with a length of railing.", "triangles": 1500, "afar": "fence"},
+  "fountain": {"id": "other-thebasemesh-tiered-fountain-01", "about": "Tiered stone fountain for a courtyard.", "triangles": 2200, "afar": "melt"},
+  "cannon": {"id": "ph-cannon_01", "about": "Ship's gun on a wooden carriage, for a fort or a quay.", "triangles": 1800, "afar": "melt"},
+  "cart": {"id": "other-rileyb3d-1758862", "about": "Wooden cart with four spoked wheels.", "triangles": 2600},
+  "cask": {"id": "other-rileyb3d-1413769", "about": "Wooden cask with iron hoops, for arrack or coconut oil.", "triangles": 500, "afar": "solid", "shell": [""]},
+  "crate": {"id": "other-thebasemesh-wooden-produce-crate", "about": "Slatted wooden crate.", "triangles": 500, "mid": 0.7},
+  "chest": {"id": "ph-wooden_crate_01", "about": "Merchant's wooden chest.", "triangles": 500, "afar": "solid"},
+  "sacks": {"id": "other-rileyb3d-1274502", "about": "Two burlap sacks, tied at the neck.", "triangles": 700, "afar": "solid"},
+  "rope": {"id": "other-rileyb3d-1667448", "about": "Coil of heavy rope.", "triangles": 1200},
+  "basket": {"id": "ph-wicker_basket_02", "about": "Woven basket with its lid beside it.", "triangles": 700, "detail": 1.5},
+  "jar": {"id": "other-cma-open-1995-210", "about": "Earthenware water jar.", "triangles": 900, "afar": "melt"},
+  "banana": {"id": "universal-home-959-collection38-cc0", "about": "Banana plant in a stoneware pot.", "triangles": 1800, "afar": "plant"},
+  "palm": {"id": "universal-home-167-plants-cc0", "about": "Areca palm in a woven pot.", "triangles": 4200, "shell": ["Honey cane", "Willow"], "afar": "plant"},
+  "shop-sign": {"id": "universal-city-h173-projecting-shop-sign-cc0", "about": "Hanging sign on an iron bracket, without letters.", "triangles": 500, "afar": "fence"}
+}

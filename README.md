@@ -13,23 +13,25 @@ the map: real Colombo geography drawn as a city-builder board seen from above at
 
 ## Architectural philosophy
 
-- **Open web standards first.** No React, and no other bloated JavaScript library or
-  framework. We keep development minimal, and we are happy to reinvent the wheel when
-  there is a good reason to.
+- **Open web standards first.** No React, no virtual DOM, no extensive client-side state
+  management, and no other bloated JavaScript library or framework. We keep development
+  minimal, and we are happy to reinvent the wheel when there is a good reason to.
+- **HATEOAS as far as possible, in 3D too.** Most application state lives in the
+  hypertext itself. The only state kept on the client is a few user preferences and settings, in
+  cookies. If you are a contributor, please read
+  [*Hypermedia Systems*](https://hypermedia.systems/) by Carson Gross, Adam Stepinski and
+  Deniz Akşimşek.
+- **three.js is the game renderer, and only that.** It draws the city that the server's
+  HTML describes. Tapping a building follows a link, like anywhere else on the web. We chose
+  3D because generating models costs less than generating many pictures of each building,
+  and a 3D city has far more wow.
 - **Web Components for sophisticated client-side behaviour.** Anything beyond links, forms
-  and htmx is wrapped in a custom element.
-- **HATEOAS as far as possible.** Most application state lives in the hypertext itself. The
-  only state kept on the client is a few user preferences and settings, in cookies. If you
-  are a contributor, please read [*Hypermedia Systems*](https://hypermedia.systems/) by
-  Carson Gross, Adam Stepinski and Deniz Akşimşek.
+  and htmx is wrapped in a custom element, the 3D city included.
 - **REST as Roy Fielding intended it**, or at least we strive for it. See
   [his dissertation](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm).
-- **Boring technology, pushed hard.** We want to see how far it can take us before we
-  really need, dare we say it, a virtual DOM or client-side state management.
-- **three.js is the one exception.** The game is moving from the 2D map to full 3D, and
-  three.js will draw it in the browser. Generating 3D models costs less than generating
-  many pictures of each building, and a 3D city has far more wow. The current map stays 2D
-  until then. Work on the buildings is in `3d-experiments/`.
+- **Boring technology, pushed hard.** We want to see how far it can take us.
+
+The app still shows the 2D map. Work on the 3D buildings is in `3d-experiments/`.
 
 [`docs/architecture.md`](docs/architecture.md) shows what this means in the code.
 

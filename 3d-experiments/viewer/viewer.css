@@ -9,3 +9,27 @@ html, body { height: 100%; margin: 0; background: #9fb6c6; }
 #sheet { display: grid; grid-template-columns: repeat(var(--across, 5), 1fr); gap: 8px; padding: 8px; font: 12px/1.4 system-ui, sans-serif; }
 #sheet a { color: #2b2a27; text-decoration: none; }
 #sheet img { display: block; width: 100%; border-radius: 4px; }
+#gallery { padding: 16px; color: #2b2a27; font: 14px/1.4 system-ui, sans-serif; }
+#gallery header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+#gallery h1, #gallery header p { margin: 0; }
+#gallery h1 { font-size: 22px; }
+#gallery a, #panel a { color: inherit; }
+#gallery section { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 20px; }
+#gallery h2 { grid-column: 1 / -1; margin: 0; font-size: 16px; }
+#gallery button { padding: 0 0 6px; border: 0; border-radius: 6px; overflow: hidden; background: #fffd; color: inherit; font: inherit; cursor: pointer; }
+#gallery button:hover, #gallery button:focus-visible { outline: 2px solid #1c4f8a; }
+#gallery img { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 6px; background: #dcd8ce; }
+#show { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; background: #dcd8ce; color: #2b2a27; font: 14px/1.4 system-ui, sans-serif; }
+#show[open] { display: grid; grid-template: 1fr / 1fr 280px; }
+#show canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; touch-action: none; }
+#show form { display: flex; flex-direction: column; gap: 10px; padding: 16px; overflow: auto; background: #fffd; }
+#show h2, #show p, #show dl, #show dd { margin: 0; }
+#show h2 { font-size: 18px; }
+#show dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+#show dt { color: #6b675e; }
+#show label { display: flex; justify-content: space-between; gap: 12px; }
+#show fieldset { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid #cfcabd; border-radius: 6px; }
+#show fieldset label { justify-content: start; align-items: center; }
+#show [hidden] { display: none; }
+#show nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+@media (max-width: 700px) { #show[open] { grid-template: 1fr auto / 1fr; } #show form { max-height: 45vh; } }

@@ -22,7 +22,7 @@ from geometry import Outline, Wall, along, dot, sub, unit
 from mesh import WHITE, Mesh, linear, offsets
 
 HERE = Path(__file__).resolve().parent
-KIT = json.loads((HERE / "kit" / "kit.json").read_text())
+KIT = json.loads((HERE.parent / "viewer" / "library" / "kit.json").read_text())
 PARTS, TRIMS = KIT["parts"], KIT["trims"]
 SIZES = {n: t["size"] for n, t in json.loads((HERE.parent / "library" / "textures" / "textures.json").read_text()).items()}
 SLAB = .3                                                 # floor thickness

@@ -54,9 +54,10 @@ Models go to `viewer/models/generated/`; `--out` changes that, `--clean` removes
 
 The files hold no pictures, only material names. All buildings share the textures in `viewer/library/`, so a second building costs geometry only. `loadBuilding()` in [viewer/scene.js](../viewer/scene.js) does the following:
 
-- look up `<name>_base`, `_normal` and `_orm.webp` (red: occlusion, green: roughness, blue: metal)
+- look up `<name>_base.webp`, `_normal.avif` and `_orm.webp` (red: occlusion, green: roughness, blue: metal)
 - `vertexColors: true`; they carry the building's colours
 - `flipY = false` on textures and `normalScale.y = -1`
+- light the scene with `sky.hdr` as well as a sun: without it, polished floors and glass have nothing to reflect
 - `trim-open` uses the `trim` pictures with `alphaTest: 0.5`, double sided
 - `stain-*` and `plaster-fallen` are transparent and cast no shadow
 
@@ -79,5 +80,6 @@ To put a building in its place: position from `lat`, `lon`, then `rotation.y = 1
 - Development stages; more types (warehouse, station, market, church, school); interiors.
 - Broken windows or missing tiles for `derelict`: it only affects walls and paint.
 - Curved walls: they become short straight ones.
+- `viewer/props.js` places [street things](../library/models/README.md), any number of them in two draw calls, and picks each one's version by distance.
 - Every building is 7 to 11 draw calls. Merge a block's buildings by material before showing hundreds on a phone.
 - Textures take about 130 MB of graphics memory. Compressing them to KTX2 should cut that to roughly a quarter.

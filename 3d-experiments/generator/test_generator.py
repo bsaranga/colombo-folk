@@ -110,7 +110,7 @@ class Recipes(unittest.TestCase):
 class Buildings(unittest.TestCase):
     def test_every_type_stands_on_every_outline(self):
         materials = json.loads((HERE.parent / "viewer" / "library" / "materials.json").read_text())
-        known = {*materials["textured"], *materials["stains"], *materials["cutouts"]}
+        known = {"kit", "trim", *materials["surfaces"], *materials["stains"], *materials["cutouts"]}
         for kind in ("civic", "shophouse", "bungalow"):
             for name in OUTLINES:
                 for floors, seed in ((1, 1), (2, 2), (3, 3), (2, 4)):
@@ -213,9 +213,26 @@ class Buildings(unittest.TestCase):
     def test_textures_exist(self):
         library = HERE.parent / "viewer" / "library"
         materials = json.loads((library / "materials.json").read_text())
-        for name in [*materials["textured"], *materials["stains"]]:
+        for name in ["kit", "trim", *materials["surfaces"], *materials["stains"]]:
             for kind in ("base", "normal", "orm"):
-                self.assertTrue((library / f"{name}_{kind}.webp").exists(), f"{name}_{kind}")
+                self.assertTrue((library / f"{name}_{kind}.{'avif' if kind == 'normal' else 'webp'}").exists(), f"{name}_{kind}")
+
+
+class StreetThings(unittest.TestCase):
+    def test_every_one_has_three_ever_lighter_versions(self):
+        library = HERE.parent / "viewer" / "library"
+        data = (library / "props.glb").read_bytes()
+        file = json.loads(data[20:20 + int.from_bytes(data[12:16], "little")])
+        count = {n["name"]: sum(file["accessors"][p["indices"]]["count"] // 3 for p in file["meshes"][n["mesh"]]["primitives"]) for n in file["nodes"]}
+        models = json.loads((HERE.parent / "library" / "models" / "models.json").read_text())
+        self.assertEqual(set(count), {f"{name}-{level}" for name in models for level in ("near", "mid", "far")})
+        for name, m in models.items():
+            near, mid, far = (count[f"{name}-{level}"] for level in ("near", "mid", "far"))
+            self.assertLessEqual(near, m["triangles"] * 1.05, name)
+            self.assertLess(mid, near * .75, name)
+            self.assertLessEqual(far, min(mid, 200), name)
+        for kind in ("base.webp", "normal.avif", "orm.webp"):
+            self.assertTrue((library / f"props_{kind}").exists(), kind)
 
 
 class Layouts(unittest.TestCase):

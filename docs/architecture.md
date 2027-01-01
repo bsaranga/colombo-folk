@@ -9,10 +9,11 @@ The [README](../README.md#architectural-philosophy) gives the philosophy. In pra
 
 - **Try the plainest thing first:** a link or form, then htmx, then a web component. Move
   on only when the simpler one cannot do the job.
-- **htmx is the only JavaScript library in the app.** Before adding another, consider
-  writing the small part we need. If a library is still the better choice, say why.
-- **three.js is agreed as the next one,** to draw the coming 3D game (the README says why).
-  It is not in the app yet. It only draws: the server still owns the state and the rules.
+- **Two JavaScript libraries: htmx for the hypertext, three.js for the 3D city.** three.js
+  is not in the app yet. Before adding another, consider writing the small part we need. If
+  a library is still the better choice, say why.
+- **No React, no virtual DOM, no client-side store.** That includes wrappers that bring them
+  to three.js, such as React Three Fiber.
 - **The server owns the state.** What the player sees and may do next is in the HTML it
   sends. The browser does not keep its own copy of game data or work out the rules.
 - **Cookies are for preferences and settings only,** never for game state. The only one so
@@ -41,6 +42,36 @@ the map on screen is still good. Both use the same template, so they cannot drif
 Links are real links: they can be shared and Back works. Without JavaScript the links and
 an overview of the map still work, but the landmark pictures do not appear.
 
+## The 3D city
+
+Not built yet. These rules keep three.js a renderer and the server in charge, the same way
+the 2D map works now.
+
+- **The HTML describes the city, three.js draws it.** Everything a player can act on is a
+  real link inside one web component, with what is needed to draw it:
+
+  ```html
+  <city-scene>
+    <a href="/buildings/pettah-shop" hx-get="/buildings/pettah-shop"
+       data-model="pettah-shop" data-at="412 -96" data-turn="30" data-condition="worn">Pettah shop</a>
+  </city-scene>
+  ```
+
+  The names are a sketch.
+- **Tapping a building follows its link.** The component finds the building under the finger
+  and clicks its `<a>`. htmx loads the panel and changes the URL, so links can be shared, Back
+  works, and keyboards and screen readers have the same links.
+- **Changes arrive as HTML.** After a purchase or a repair the server sends the changed link,
+  htmx swaps it in, and the component redraws that building. htmx never swaps the canvas.
+- **The scene is never the source of truth.** It can be thrown away and rebuilt from the HTML
+  at any time. Camera, animation, loaded models and levels of detail live in the component
+  and are lost on reload.
+- **No rules in the scene.** It does not know prices, owners or what is allowed. If a building
+  looks worn, that is because the HTML says so.
+- **Scenery comes as static files:** ground, roads and street things that nobody can act on,
+  like the map tiles today.
+- **No build step.** three.js is served from our own files, like htmx, and loaded as plain modules.
+
 ## Where things go
 
 ```
@@ -55,9 +86,9 @@ web/wwwroot/js/  main.js, components/ (web components), projection.js, htmx 4.0.
 - **View models decide, templates display.** Links and wording come from C#.
 - **Templates escape by default.** `| raw` is only for our own artwork and layouts,
   never for anything a player typed.
-- **JavaScript is for the camera.** Pan, zoom, loading what is on screen, label overlap
-  and the coordinate readout need an answer within a frame. Everything else goes to the
-  server.
+- **JavaScript is for the camera and the drawing.** Pan, zoom, loading what is on screen,
+  label overlap and the coordinate readout need an answer within a frame. Everything else
+  goes to the server.
 
 ## Client-side behaviour
 

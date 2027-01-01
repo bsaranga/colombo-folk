@@ -5,8 +5,11 @@
     python3 prepare.py brick      these again
 
 out:  ready/<name>_{base,normal,orm}.png       1024 px, for baking in Blender (not in git)
-      ../../viewer/library/<name>_*.webp       512 px, for the browser
+      ../../viewer/library/<name>_*            512 px, for the browser: colour and orm as .webp, normals as
+                                               .avif, because .webp halves their resolution
+      ../../viewer/library/materials.json      what the browser needs to know about them
 
+"orm" holds occlusion, roughness and metal in red, green and blue. No surface here is metal, so blue is 0.
 "neutral" removes the colour and sets the brightness, so that a building can tint it.
 "tint" keeps the texture's variation and moves its average to this colour.
 """
@@ -36,20 +39,20 @@ def download(origin):
     """The original files of one texture, as {map name: path}."""
     site, asset = origin.split(":")
     folder = SOURCE / asset
-    if not folder.exists():
+    if not (folder / "height.jpg").exists():
         files = {}
         if site == "polyhaven":
             listing = json.loads(fetch(f"https://api.polyhaven.com/files/{asset}"))
-            for ours, theirs in (("color", "Diffuse"), ("normal", "nor_gl"), ("arm", "arm")):
+            for ours, theirs in (("color", "Diffuse"), ("normal", "nor_gl"), ("arm", "arm"), ("height", "Displacement")):
                 files[ours] = fetch(listing[theirs]["1k"]["jpg"]["url"])
         else:
             pack = zipfile.ZipFile(io.BytesIO(fetch(f"https://ambientcg.com/get?file={asset}_1K-JPG.zip")))
-            names = {"Color": "color", "NormalGL": "normal", "Roughness": "roughness", "AmbientOcclusion": "ao", "Opacity": "opacity"}
+            names = {"Color": "color", "NormalGL": "normal", "Roughness": "roughness", "AmbientOcclusion": "ao", "Opacity": "opacity", "Displacement": "height"}
             for entry in pack.namelist():
                 kind = names.get(Path(entry).stem.split("_")[-1])
                 if kind:
                     files[kind] = pack.read(entry)
-        folder.mkdir(parents=True)
+        folder.mkdir(parents=True, exist_ok=True)
         for kind, data in files.items():
             (folder / f"{kind}.jpg").write_bytes(data)
     return {p.stem: p for p in folder.glob("*.jpg")}
@@ -67,15 +70,45 @@ def srgb(c):
     return np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - .055)
 
 
-def cut_joints(base, normal, orm, across, courses, width, size):
-    """V-shaped grooves between blocks laid in running bond. `width` in metres."""
+def slopes(normal):
+    """How steeply the surface rises to the right and upwards: unlike normals, slopes can be added and scaled."""
+    n = normal * 2 - 1
+    return n[..., :2] / np.maximum(n[..., 2:], .08)
+
+
+def upright(slope):
+    n = np.dstack([slope, np.ones(slope.shape[:2], np.float32)])
+    return n / np.linalg.norm(n, axis=-1, keepdims=True) * .5 + .5
+
+
+def blur(a, px):
+    return gaussian_filter(a, (px, px, 0)[:a.ndim], mode="wrap")
+
+
+def occlusion(height):
+    """Shade in what lies lower than its surroundings, near and far."""
+    shade, spread = np.ones_like(height), height.std() + 1e-6
+    for px in (2, 5, 14):
+        shade *= 1 - .15 * np.clip((blur(height, px) - height) / spread, 0, 3)
+    return shade
+
+
+def shrink(normal):
+    """To browser size, as steep on average as before: plain averaging would flatten it."""
+    full = slopes(normal)
+    small = np.dstack([np.asarray(Image.fromarray(full[..., i]).resize((WEB_PX, WEB_PX), Image.BOX)) for i in (0, 1)])
+    return upright(small * min(1.8, full.std() / small.std()))
+
+
+def cut_joints(base, normal, orm, across, courses, width, shift, size):
+    """V-shaped grooves between blocks. `width` in metres; each course is moved by `shift` of a block."""
     v, u = np.mgrid[0:PX, 0:PX] / PX
     row = np.floor(v * courses)
     half = width / 2
     def gap(t, count):                                    # signed distance to the nearest joint, in metres
         t = t * count
         return (t - np.round(t)) * size / count
-    dv, du = gap(v, courses), gap(u + (row % 2) / 2 / across, across)
+    dv, du = gap(v, courses), gap(u + (row % 2) * shift / across, across)
     lean = .75
     for axis, d, sign in ((0, du, 1), (1, dv, -1)):
         inside = np.abs(d) < half
@@ -111,7 +144,9 @@ def fallen(base, normal, orm):
 
 def prepare(name, how):
     maps = download(how["from"])
-    colour = linear(pixels(maps["color"]))
+    colour, height = linear(pixels(maps["color"])), pixels(maps["height"], "L")
+    if "even" in how:                                     # no blotches that would show the repeat
+        colour *= (colour.mean((0, 1)) / blur(colour, PX / 9)) ** how["even"]
     if "soften" in how:                                   # less contrast between one tile and the next
         colour += (colour.mean((0, 1)) - colour) * how["soften"]
     if "neutral" in how:
@@ -127,9 +162,18 @@ def prepare(name, how):
         orm = pixels(maps["arm"])
         orm[..., 2] = 0
     else:
-        ao = pixels(maps["ao"], "L") if "ao" in maps else np.ones((PX, PX), np.float32)
+        ao = pixels(maps["ao"], "L") if "ao" in maps else occlusion(height)
         orm = np.dstack([ao, pixels(maps["roughness"], "L"), np.zeros((PX, PX), np.float32)])
-    normal = pixels(maps["normal"])
+    orm[..., 0] = np.clip(orm[..., 0] / np.percentile(orm[..., 0], 85), 0, 1)     # open places are fully lit
+    if "rough" in how:
+        low, high = np.percentile(orm[..., 1], (2, 98))
+        orm[..., 1] = np.interp(orm[..., 1], (low, high), how["rough"])
+    slope = slopes(pixels(maps["normal"]))
+    slope = (slope - slope.mean((0, 1))) * how.get("relief", 1)
+    if "deep" in how:                                     # the larger unevenness, which normal maps often lack
+        down, across = np.gradient(blur(np.pad(height, 32, "wrap"), 5))
+        slope += np.dstack([-across, down])[32:-32, 32:-32] * how["deep"] * PX / how["size"]
+    normal = upright(slope)
     if "joints" in how:
         cut_joints(base, normal, orm, *how["joints"], how["size"])
     if how.get("fallen"):
@@ -137,8 +181,12 @@ def prepare(name, how):
     for kind, data in (("base", base), ("normal", normal), ("orm", orm)):
         image = Image.fromarray((np.clip(data, 0, 1) * 255 + .5).astype(np.uint8))
         image.save(READY / f"{name}_{kind}.png")
-        if not how.get("baked"):
-            image.resize((WEB_PX, WEB_PX), Image.LANCZOS).save(WEB / f"{name}_{kind}.webp", quality=88 if kind == "normal" else 80, method=6)
+        if how.get("baked"):
+            continue
+        if kind == "normal":
+            Image.fromarray((shrink(data) * 255 + .5).astype(np.uint8)).save(WEB / f"{name}_normal.avif", quality=88, subsampling="4:4:4", speed=4)
+        else:
+            image.resize((WEB_PX, WEB_PX), Image.LANCZOS).save(WEB / f"{name}_{kind}.webp", quality=80, method=6)
     return name
 
 
@@ -150,3 +198,6 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(4) as pool:
         for done in pool.map(lambda n: prepare(n, library[n]), wanted):
             print(done)
+    known = {n: {k: t[k] for k in ("size", "use")} for n, t in library.items() if not t.get("baked")}
+    laid_on = [n for n in known if library[n].get("alpha") or library[n].get("fallen")]
+    (WEB / "materials.json").write_text(json.dumps({"surfaces": {n: t for n, t in known.items() if n not in laid_on}, "stains": {n: known[n] for n in laid_on}, "cutouts": {"trim-open": "trim", "props-open": "props"}}, indent=1) + "\n")
