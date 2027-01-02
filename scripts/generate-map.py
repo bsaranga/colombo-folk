@@ -136,6 +136,7 @@ class Ground:
         water = load("water")
         self.sea = unary_union([project(f) for f in water if f["properties"]["kind"] == "sea"])
         self.inland = unary_union([project(f) for f in water if f["properties"]["kind"] == "inland"])
+        self.river = unary_union([project(f) for f in water if f["properties"].get("water") == "river" and "name" not in f["properties"]])      # part of the inland water; one with a name belongs to a lake
         self.cover = defaultdict(list)
         for f in load("ground"):
             self.cover[f["properties"]["kind"]].append(project(f))

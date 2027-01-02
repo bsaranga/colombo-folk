@@ -5,12 +5,16 @@
    flagstones, red earth, grass and so on accordingly. Distances stay sharp when they are enlarged, so a
    picture with one pixel to the metre is enough.
 
+   Water is part of that surface. scripts/waters.py says which of it is sea, when the crests of the swell
+   arrive and what colour it is. The sea rolls in, breaks and runs up the beach; lakes and canals lie still.
+
    The land ends sharply at the edge of the region: there is nothing beyond it.
 
    Metres all the way: x is east, y is up and z is south of the map origin. */
 import * as THREE from "three";
 import { GLTFLoader } from "../three/loaders/GLTFLoader.js";
 
+const SWELL = 9, WIND = [1.9, .8];                           // seconds from one crest to the next, and metres a second that the small waves move: long ones and short ones
 const SKIRT = 5;                                             // metres that the rim of a square hangs down, to hide gaps to the next one
 const pictures = new THREE.TextureLoader();
 
@@ -95,6 +99,11 @@ async function field(file, grey) {
   return texture;
 }
 
+/* A picture that repeats. */
+async function tiling(file) {
+  return Object.assign(await field(file), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 });
+}
+
 /* Soft blotches in four channels, from 0 to 1, that repeat without a seam. */
 function blotches(size = 256) {
   let seed = 7;
@@ -124,11 +133,92 @@ const PARTS = /* glsl */`
   uniform sampler2D streets, waters, covers, blotches;
   uniform vec4 streetFrame, waterFrame, coverFrame;          // west, north, metres across, metres to white
   uniform float sizes[8], distant;
-  vec2 lean;
-  float roughly;
+  uniform sampler2D swells, tones, waves;
+  uniform vec4 wholeFrame;                                   // what swells and tones cover
+  uniform vec3 moment;                                       // how much of a swell has passed, and how far the small waves have moved, in pictures
+  vec2 lean, east, north;                                    // east and north: metres from this pixel to the next
+  float roughly, wet, shine;
 
   float metres(sampler2D picture, vec4 frame, vec2 spot) {
     return (texture2D(picture, vec2(spot.x - frame.x, frame.y - spot.y) / frame.z).r * 255. - 128.) / 127. * frame.w;
+  }
+
+  vec4 whole(sampler2D picture, vec2 spot) {
+    vec2 flip = vec2(1., -1.) / wholeFrame.z;
+    return textureGrad(picture, (spot - wholeFrame.xy) * flip, east * flip, north * flip);
+  }
+
+  /* Small waves that run in this direction; the picture is so many metres across. Red and green: how the water leans; blue: foam. */
+  vec3 small(vec2 spot, vec2 ahead, float across, float moved) {
+    mat2 turn = mat2(ahead.x, -ahead.y, ahead.y, ahead.x);   // to where ahead is east
+    vec2 flip = vec2(1., -1.) / across;
+    vec3 found = textureGrad(waves, turn * spot * flip - vec2(moved, 0.), turn * east * flip, turn * north * flip).rgb;
+    return vec3((found.rg * 8. - 4.) * turn, found.b);
+  }
+
+  float turned(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
+
+  /* Lays water over the ground that is there. water: metres from its edge, above 0 in it. */
+  void flood(inout vec3 colour, vec2 spot, float water, float over, float town, vec3 cover, vec4 fine, vec4 broad) {
+    vec3 swell = whole(swells, spot).rgb;
+    vec4 tone = whole(tones, spot);
+    float kind = tone.a * 2. - 1., salt = smoothstep(.06, .22, kind), open = smoothstep(.36, .95, kind) * salt;
+    float pixel = max(length(east), length(north)), shore = mix(water, swell.b * swell.b * 420., smoothstep(16., 27., water) * salt);
+
+    // The swell. Since: how much of a wave has gone by since a crest was here.
+    vec2 arrow = swell.rg * 2. - 1.;
+    float held = smoothstep(.25, .75, length(arrow));                             // from far away all crests run together
+    float since = fract(moment.x - atan(arrow.y, arrow.x) / 6.2832 + (fine.r - .5) * .16 + (broad.a - .5) * .7);
+    float shoal = open * smoothstep(210., 40., shore);                            // it gets steeper as the sea gets shallow
+    float breaks = mix(26., 92., smoothstep(.25, .75, broad.g)) + (fine.b - .5) * 8.;
+    float surf = open * held * smoothstep(breaks * 1.15, breaks * .7, shore);
+
+    // It runs up the beach, and back again.
+    float beach = open * smoothstep(.25, .6, cover.b) * (1. - town);
+    float up = since < .3 ? sin(since * 5.236) : cos((since - .3) * 2.244);
+    float rough = (fine.r - .5) * .9 * (1. - town), most = beach * (3.2 + 5. * fine.g), run = most * up;
+    float blur = .25 + fwidth(water);
+    wet = smoothstep(-blur, blur, water + rough + run) * over;
+    float damp = smoothstep(-most - 1.5, -most * .6, water + rough) * beach * over;
+    colour *= 1. - .45 * damp;
+    roughly = mix(roughly, .3, damp * .8);
+    shine = max(shine, damp);
+    if (wet < .004) return;
+
+    // Small waves, which the wind makes.
+    vec3 one = small(spot, vec2(.83, .56), 90., moment.y), two = small(spot, vec2(.35, .94), 37., moment.z);
+    float gusts = mix(.55 + .9 * smoothstep(.3, .7, broad.b), .9 + .2 * broad.b, salt);
+    vec2 slope = (one.rg * .6 + two.rg * .4) * mix(.022, mix(.055, .095, open), salt) * gusts;
+    if (salt > .01) {
+      vec2 ahead = vec2(turned(arrow, whole(swells, spot + vec2(9., 0.)).rg * 2. - 1.), turned(arrow, whole(swells, spot + vec2(0., 9.)).rg * 2. - 1.));
+      float steep = mix(.018, mix(.055, .15, shoal), open) * held * salt * (.3 + 1.2 * broad.r);
+      slope -= ahead / max(length(ahead), .05) * sin(since * 6.2832) * steep;
+    }
+
+    // Light goes some way into it. Close to a beach the ground shines through.
+    float deep = mix(max(water, 0.) * .11, shore * .035, salt) + .12;
+    vec3 through = exp(-vec3(.62, .22, .24) * 2. * deep) * (1. - smoothstep(.15, .85, cover.r) * (1. - open) * salt);
+    vec3 body = tone.rgb * mix(mix(vec3(1.15, 1., .7), vec3(.72, 1.15, 1.3), smoothstep(.25, .75, fine.g * .4 + broad.r * .6)), vec3(.94 + .12 * broad.r), salt);
+    body = mix(body, mix(vec3(.05, .055, .018), vec3(.27, .24, .15), salt), through * mix(.75, 1., salt));
+    float face = smoothstep(.72, .97, since) * held;                              // the steep front of a wave, with light behind it
+    body = mix(body, body * vec3(.55, .78, .74) + vec3(0., .012, .010), face * shoal);
+
+    // Foam: white where the wave falls over, then lace that it leaves behind, and milky water under both.
+    float lace = mix(small(spot, vec2(.6, -.8), 71., 0.).b, two.b, .35), edge = pixel / 34., soft = .16 + .4 * smoothstep(.5, 5., pixel);
+    float roll = surf * smoothstep(0., .035 + edge, since) * exp(-since * 7.5);
+    float much = surf * (.46 * exp(-since * 2.5) + .07);
+    much = max(much, beach * smoothstep(1.5, .2, abs(water + rough + run - .7)) * (.85 - .5 * smoothstep(.3, 1., since)));
+    much = max(much, open * (1. - beach) * smoothstep(9., 1., shore) * (.25 + .75 * exp(-since * 3.)));       // against rocks
+    float foam = smoothstep(1. - much - soft, 1. - much + soft, lace + .08) * smoothstep(0., .25, much);
+    foam = max(foam, roll * smoothstep(-.1, .45, lace + roll - .45));
+    foam = max(foam, smoothstep(.94, 1., one.b) * open * smoothstep(.45, .8, broad.b) * smoothstep(.25, .75, two.b) * .7);      // and now and then out at sea
+    foam *= smoothstep(-.4, .6, water + rough + run);
+    body = mix(body, vec3(.30, .43, .39), surf * (.06 + .34 * exp(-since * 2.)) * (1. - foam));
+    body = mix(body, vec3(.93, .96, .95), foam);
+    colour = mix(colour, body, wet);
+    roughly = mix(roughly, mix(mix(.07, .1, salt) + mix(.1, .2, salt) * smoothstep(.3, 5., pixel) * gusts, .85, foam), wet);
+    lean = mix(lean, slope * (1. - .5 * foam), wet);
+    shine = max(shine, wet);
   }
 `;
 
@@ -155,6 +245,10 @@ const LAY = /* glsl */`
   float grass = smoothstep(.28, .5, green), forest = smoothstep(.78, 1.02, green);
   float stony = (1. - grass) * smoothstep(.55, .7, fine.a) * .7;
 
+  float over = 1. - smoothstep(-.3, .3, street);              // a street on a bridge stays dry
+  east = dFdx(spot); north = dFdy(spot);
+  wet = 0.; shine = 0.;
+
   float part[8];
   part[0] = road * town;
   part[1] = clamp(footway + quay, 0., 1.);
@@ -169,10 +263,10 @@ const LAY = /* glsl */`
   vec3 colour = vec3(0.);
   lean = vec2(0.);
   roughly = 0.;
-  float total = 0.;
-  vec2 east = dFdx(spot), north = dFdy(spot);
+  float total = 1e-5;
+  bool under = water > 2. && over > .99;                     // only water here
   for (int i = 0; i < 8; i++) {
-    if (part[i] < .02) continue;
+    if (part[i] < .02 || under) continue;
     vec2 flip = vec2(1., -1.) / sizes[i], at = spot * flip;
     vec3 relief = textureGrad(reliefs, vec3(at, float(i)), east * flip, north * flip).rgb;
     vec3 tone = textureGrad(kinds, vec3(at, float(i)), east * flip, north * flip).rgb;
@@ -193,14 +287,8 @@ const LAY = /* glsl */`
   colour *= 1. - .35 * smoothstep(-3., 0., water) * (1. - quay);                  // damp banks
   colour = mix(colour, colour * vec3(.52, .6, .42), distant * max(smoothstep(.55, .95, cover.g), (1. - town) * .6));     // trees that are too far to be drawn
 
-  float wet = smoothstep(-.25 - fwidth(water), .25 + fwidth(water), water + (fine.r - .5) * .9 * (1. - town)) * (1. - smoothstep(-.3, .3, street));
-  vec3 sea = mix(vec3(.075, .135, .105), vec3(.030, .135, .150), smoothstep(3., 16., water));
-  sea = mix(sea, vec3(.012, .070, .098), smoothstep(14., 30., water)) * (.85 + .3 * broad.r);
-  sea = mix(sea, vec3(.16, .25, .2), (1. - smoothstep(0., 2.2, water)) * .45);
-  diffuseColor.rgb = mix(colour, sea, wet);
-  roughly = mix(roughly, .16, wet);
-  vec2 ripple = (texture2D(blotches, spot / 23.).rg + texture2D(blotches, spot.yx / 9.).ba - 1.) * .055;
-  lean = mix(lean, ripple, wet);
+  if (water > -11.) flood(colour, spot, water, over, town, cover, fine, broad);
+  diffuseColor.rgb = colour;
 `;
 
 function material(shared, own) {
@@ -213,7 +301,7 @@ function material(shared, own) {
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>\n${PARTS}`)
       .replace("#include <map_fragment>", LAY)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughly;")
-      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = mix(vec3(.012), vec3(.03), wet);")     // dry earth and grass do not shine
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = mix(vec3(.012), vec3(.022), shine);")     // dry earth and grass do not shine
       .replace("#include <normal_fragment_maps>", "normal = normalize(normal + (viewMatrix * vec4(lean.x, 0., -lean.y, 0.)).xyz);");
   };
   return m;
@@ -222,17 +310,19 @@ function material(shared, own) {
 // --- the land ----------------------------------------------------------------------------------
 export class Land {
   group = new THREE.Group();
-  #squares = new Map(); #about; #shared; #whole; #dry; #edges = new Map();
+  #squares = new Map(); #about; #shared; #whole; #dry; #edges = new Map(); #pools = [];
 
   /* about: the city as the page describes it. */
   static async load(about) {
     const land = new Land(), bytes = fetch(about.heightsFile).then((r) => r.arrayBuffer());
-    const [{ scene }, kinds, reliefs, streets, waters, covers] = await Promise.all([new GLTFLoader().loadAsync(about.rim), layers(about.kinds, true), layers(about.reliefs), field(about.whole.streets, true), field(about.whole.water, true), field(about.whole.cover)]);
+    const [{ scene }, kinds, reliefs, streets, waters, covers, swells, tones, waves] = await Promise.all([new GLTFLoader().loadAsync(about.rim), layers(about.kinds, true), layers(about.reliefs), field(about.whole.streets, true), field(about.whole.water, true), field(about.whole.cover), field(about.whole.swell), field(about.whole.tones), tiling(about.waves)]);
+    const half = 6144;
     land.#about = about;
+    tones.colorSpace = THREE.SRGBColorSpace;
     scene.traverse((o) => o.isMesh && land.#edges.set(o.material.name, o.geometry));
     land.heights = new Heights(about.heights, await bytes);
-    land.#shared = { kinds: { value: kinds }, reliefs: { value: reliefs }, blotches: { value: blotches() }, sizes: { value: about.layers } };
-    const half = 6144;
+    land.#shared = { kinds: { value: kinds }, reliefs: { value: reliefs }, blotches: { value: blotches() }, sizes: { value: about.layers },
+      swells: { value: swells }, tones: { value: tones }, waves: { value: waves }, moment: { value: new THREE.Vector3() }, wholeFrame: { value: new THREE.Vector4(-half, half, half * 2, 1) } };
     land.#whole = { streets, waters, covers, streetFrame: [-half, half, half * 2, 12.7], waterFrame: [-half, half, half * 2, 127], coverFrame: [-half, half, half * 2, 1], distant: 1 };
     land.#dry = Object.assign(new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat), { needsUpdate: true });
     land.#build();
@@ -252,9 +342,31 @@ export class Land {
       mesh.position.set(west + (c + .5) * block, 0, -(south + (r + .5) * block));
       if (edge) mesh.add(new THREE.Mesh(edge, mesh.material));
       mesh.traverse((o) => o.receiveShadow = true);
+      this.#findPool(c * cells, r * cells, cells);
       this.group.add(mesh);
       this.#squares.set(name, { mesh, own, fine, coarse });
     }
+  }
+
+  /* Remembers where there is water in this square that is at least two steps wide: where no land is above the sea. */
+  #findPool(column, row, cells) {
+    const { step, count, half, values } = this.heights, box = new THREE.Box3();
+    const wide = (k) => !values[k] && !values[k - 1] && !values[k + 1] && !values[k - count] && !values[k + count];
+    for (let j = row; j <= row + cells; j++) for (let i = column; i <= column + cells; i++) {
+      if (wide(j * count + i) && this.heights.whole(Math.min(i, count - 2), Math.min(j, count - 2))) box.expandByPoint(new THREE.Vector3(i * step - half, 0, half - j * step));
+    }
+    if (!box.isEmpty()) this.#pools.push(box);
+  }
+
+  /* Moves the water on to this moment, in seconds. */
+  flow(time) {
+    this.#shared.moment.value.set(time / SWELL % 1, time * WIND[0] / 90 % 1, time * WIND[1] / 37 % 1);
+  }
+
+  /* Is there water on screen that is wide enough to see it move? */
+  flows(camera) {
+    const seen = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+    return this.#pools.some((box) => seen.intersectsBox(box));
   }
 
   /* Shows a square in all its detail. */

@@ -390,8 +390,10 @@ def make_ground(job):
 
 
 def make_whole(_):
-    for name, image in zip(("streets", "water", "cover"), PAINTER.whole()):
+    streets, water, cover, swell, tones = PAINTER.whole()
+    for name, image in {"streets": streets, "water": water, "cover": cover, "tones": tones}.items():
         image.save(OUT / "ground" / f"whole-{name}.webp", quality=88, method=6)
+    swell.save(OUT / "ground" / "whole-swell.avif", quality=78, subsampling="4:4:4", speed=5)
 
 
 # --- everything ---------------------------------------------------------------------------------
@@ -403,7 +405,7 @@ def copy_pictures(used):
     for pictures in {a["pictures"] for a in about.values()}:
         for file in ("base.webp", "orm.webp", "normal.avif"):
             shutil.copy(LIBRARY / f"{pictures}_{file}", OUT / "library")
-    for file in ("sky.hdr", "ground_base.webp", "ground_relief.avif", "plants.glb", "plants_near.webp", "plants_far.webp", "plants_far_normal.webp"):
+    for file in ("sky.hdr", "ground_base.webp", "ground_relief.avif", "waves.avif", "plants.glb", "plants_near.webp", "plants_far.webp", "plants_far_normal.webp"):
         shutil.copy(LIBRARY / file, OUT / "library")
     return about
 

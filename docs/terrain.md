@@ -34,6 +34,23 @@ no land, no water, no trees, only black (`OUTSIDE` in `web/wwwroot/js/components
 
 The same settings give the same land.
 
+## The water
+
+The sea and all other water look and move differently. `scripts/waters.py` tells them apart and writes two small pictures
+of the whole city: when the crests of the waves arrive, and what colour the water is.
+
+| | The sea | Lakes, canals, ponds and the river |
+|---|---|---|
+| Waves | swell from the south-west, every 9 seconds. It slows down in shallow water, turns towards the beach and goes round the breakwaters | ripples only |
+| At the edge | waves break 25 to 90 metres out, leave foam behind and run up the sand | still |
+| Colour | blue, turquoise over the sand, brown where the river comes out | darker: petrol and moss green in Beira Lake, olive in the canals, brown in the river, and every pond has its own |
+| Sheltered | harbour and the water behind the breakwaters: no breakers, greener | |
+
+The pictures of the small waves and the foam are made by `python3 scripts/draw-waves.py` and are in git.
+
+While nothing else moves, the water is drawn 30 times a second, and only if there is water at least 50 metres wide on
+screen. It stands still for people who have asked their device for less motion.
+
 ## Change it
 
 These are at the top of `scripts/terrain.py`. Run `python3 scripts/generate-city.py` afterwards, about a minute and a half, and restart the app.
@@ -47,7 +64,10 @@ These are at the top of `scripts/terrain.py`. Run `python3 scripts/generate-city
 | How many trees to the hectare | `trees` and `bushes` in `_cover` |
 | The pictures of the ground | [`library/textures/`](../3d-experiments/library/textures/README.md) |
 | The plants | [`library/plants/`](../3d-experiments/library/plants/README.md) |
-| Colours and edges | the shader in `web/wwwroot/js/city/ground.js`. Only needs a refresh |
+| Where the swell comes from, how far its waves are apart, the colours of the water | the top of `scripts/waters.py` |
+| How often waves come | `SWELL` at the top of `web/wwwroot/js/city/ground.js`. Only needs a refresh |
+| How far out they break, how much foam | `breaks` and `much` in the shader, same file |
+| Other colours and edges | the shader in `web/wwwroot/js/city/ground.js`. Only needs a refresh |
 
 `python3 scripts/test_terrain.py` checks the result.
 

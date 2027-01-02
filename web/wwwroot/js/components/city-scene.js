@@ -32,13 +32,15 @@ const AGAIN = 5000;                                          // milliseconds bef
 const ABOVE = 3;                                             // metres that the camera stays above the ground
 const DETAIL = 720, FORGET = 1500;                           // metres from the camera to where buildings get their windows, and to where those are let go again
 const CLOSE = 4, CLOSEST = NEAREST * 1.1;                    // a landmark shows its details from this many times its size, or metres, away
+const CALM = 1000 / 30;                                      // milliseconds between two pictures when only the water moves
+const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 const models = new GLTFLoader(), pictures = new THREE.TextureLoader();
 const MASSES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, shadowSide: THREE.DoubleSide });
 
 export class CityScene extends HTMLElement {
   #about; #renderer; #camera; #controls; #scene; #sun; #resized; #listening; #flight; #signs = [];
   #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
-  #grids = new Map(); #frames = 0; #since = 0; #last = 0; #home = 1; #view = "";
+  #grids = new Map(); #frames = 0; #since = 0; #last = 0; #drawn = 0; #load = {}; #home = 1; #view = "";
   stats = {};
 
   connectedCallback() {
@@ -157,7 +159,7 @@ export class CityScene extends HTMLElement {
 
   #fly() {
     const { to, away, heading } = this.#flight;
-    const step = !this.#renderer.info.render.frame || matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : .09;   // opened at its own address: be there already
+    const step = !this.#renderer.info.render.frame || STILL.matches ? 1 : .09;   // opened at its own address: be there already
     if (heading !== undefined) this.#turn(heading, step);
     else this.#approach(to, away, step);
     this.#changed = true;
@@ -232,7 +234,13 @@ export class CityScene extends HTMLElement {
   // --- drawing ------------------------------------------------------------------------------
   #frame(now) {
     if (this.#flight) this.#fly();
-    if (!this.#controls.update() && !this.#changed) {                            // nothing moved
+    if (!this.#controls.update() && !this.#changed) {                            // nothing moved, except perhaps the water
+      if (!STILL.matches && this.#land?.flows(this.#camera)) {
+        if (now - this.#drawn < CALM - 4) return;
+        this.#draw(now, false);
+        this.#count(now);
+        return;
+      }
       if (this.#frames >= 10) { this.#measure(this.#last); this.#tell(); }
       this.#frames = 0;
       this.#since = now;
@@ -250,11 +258,21 @@ export class CityScene extends HTMLElement {
     this.#sun.shadow.normalBias = reach / 1500;
     this.#sun.target.position.copy(target);
     this.#sun.position.copy(SUN).multiplyScalar(reach * 2).add(target);
-    this.#renderer.info.reset();
-    this.#renderer.render(this.#scene, this.#camera);
+    this.#draw(now, true);
     this.#placeSigns();
     this.#tellView();
     this.#count(now);
+  }
+
+  /* Shadows only change when something other than the water has moved. */
+  #draw(now, shadows) {
+    this.#drawn = now;
+    if (!STILL.matches) this.#land?.flow(now / 1000);
+    this.#renderer.shadowMap.autoUpdate = shadows;
+    this.#renderer.info.reset();
+    this.#renderer.render(this.#scene, this.#camera);
+    const { calls, triangles } = this.#renderer.info.render;
+    if (shadows) this.#load = { calls, triangles };
   }
 
   /* The ground on screen is where the lines through its corners come down, or a far point below them if they go up. */
@@ -268,7 +286,7 @@ export class CityScene extends HTMLElement {
     this.dispatchEvent(new CustomEvent("city:view", { detail: { east: target.x, north: -target.z, heading: this.#heading, camera: [position.x, -position.z], ground } }));
   }
 
-  /* The speed is measured twice a second, and when a movement ends. Zoom and angle are told at once. */
+  /* The speed is measured twice a second, and when a movement ends. It is 30 at most while only the water moves. Zoom and angle are told at once. */
   #count(now) {
     this.#frames++;
     this.#last = now;
@@ -277,8 +295,8 @@ export class CityScene extends HTMLElement {
   }
 
   #measure(now) {
-    const { calls, triangles } = this.#renderer.info.render, fps = Math.round(this.#frames * 1000 / (now - this.#since));
-    this.stats = { fps, calls, triangles, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
+    const fps = Math.round(this.#frames * 1000 / (now - this.#since));
+    this.stats = { fps, ...this.#load, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
     this.#frames = 0;
     this.#since = now;
   }

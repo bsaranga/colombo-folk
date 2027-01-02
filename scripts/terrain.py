@@ -18,6 +18,8 @@ import shapely.ops
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
+import waters
+
 ROOT = Path(__file__).resolve().parent.parent
 RELIEF = ROOT / "data" / "region" / "relief.png"
 RELIEF_STEP = 50
@@ -151,6 +153,7 @@ class Terrain:
         self.open_sea = (self.sea & ~self.inside).astype(np.float32)
         self.water = signed(self.sea | (self._map([s.inland, *streams]) > 0), CELL)
         self.from_sea = -signed(self.sea, CELL)
+        self.river = self._map([s.river]) > 0
         self.broad = signed(self.sea | (self._map([p for p in shapely.get_parts(s.inland) if p.area > 40000]) > 0), CELL)
         built = draw(self.walls + self.pads, self.count * 2, CELL / 2, -HALF, -HALF).reshape(self.count, 2, self.count, 2).mean((1, 3))
         self.near_wall = signed(built > .25, CELL)
@@ -471,7 +474,7 @@ class Painter:
         return out[np.argsort(out["kind"], kind="stable")]
 
     def whole(self, size=2048, cell=6):
-        """The whole city in three small pictures, for far away: streets, water and cover."""
+        """The whole city in small pictures: streets, water and cover, for far away, and the swell of the sea and the colours of the water, for everywhere."""
         half = size * cell / 2
         streets = np.maximum(self.streets(-half, -half, size * 2, cell / 2), -2 * ROAD_REACH).reshape(size, 2, size, 2).mean((1, 3))
         t, line = self.terrain, -half + (np.arange(size) + .5) * cell
@@ -479,4 +482,4 @@ class Painter:
         line = -half + (np.arange(size // 2) + .5) * cell * 2
         e, n = np.meshgrid(line, line)
         cover = np.dstack([t.sample(f, e, n) for f in (t.paved, t.green, t.sand)])
-        return picture(streets, ROAD_REACH), picture(water, 127), Image.fromarray((cover.clip(0, 1) * 255).round().astype(np.uint8)[::-1])
+        return picture(streets, ROAD_REACH), picture(water, 127), Image.fromarray((cover.clip(0, 1) * 255).round().astype(np.uint8)[::-1]), *waters.pictures(t, size, cell, CELL)

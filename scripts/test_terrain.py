@@ -14,6 +14,7 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import terrain  # noqa: E402
+import waters  # noqa: E402
 from terrain import FRAME, LOWEST, PLANTS, SQUARE, TREES, Grid  # noqa: E402
 
 city = importlib.import_module("generate-city")
@@ -138,6 +139,30 @@ class Made(unittest.TestCase):
     def test_neighbouring_squares_match_at_their_border(self):
         a, b = (np.asarray(self.squares[name][0]).astype(int) for name in ("country", "next to it"))
         self.assertLess(np.abs(a[:, -24:] - b[:, :24])[30:-30].mean(), 1.5)
+
+    # --- water --------------------------------------------------------------------------------
+    def test_the_sea_is_told_from_other_water(self):
+        _, tones = waters.pictures(self.land, 2048, 6, terrain.CELL)
+        tones = np.asarray(tones)[::-1].astype(float)
+        at = lambda east, north: tones[int((north + 6144) // 12), int((east + 6144) // 12)]
+        opens = lambda *spot: at(*spot)[3] / 255 * 2 - 1
+        self.assertGreater(opens(-2500, -2500), .95)                                                      # off the coast
+        for harbour in ((-900, 3000), (-2900, 2800)):
+            self.assertAlmostEqual(opens(*harbour), waters.SHELTERED, delta=.08)
+        for inland in ((25, -192), (-491, -1244), (2695, 4220), (4577, -3884)):                           # Beira Lake, the river, a canal
+            self.assertAlmostEqual(opens(*inland), 0, delta=.02)
+        light = lambda *spot: at(*spot)[:3] @ (.21, .72, .07)
+        for lake in ((25, -192), (-491, -1244)):
+            self.assertLess(light(*lake), light(-2500, -2500))
+
+    def test_waves_run_towards_the_beach(self):
+        x, y, far, much = waters.swell(self.land, terrain.CELL)
+        north, east = np.nonzero((far > 30) & (far < 60) & (much > .6) & self.land.inside)
+        up, right = (v[north, east] for v in np.gradient(far))
+        later = lambda i, j: np.arctan2(x[north, east] * y[i, j] - y[north, east] * x[i, j], x[north, east] * x[i, j] + y[north, east] * y[i, j])
+        shoreward = -(later(north, east + 1) * right + later(north + 1, east) * up)
+        self.assertGreater(len(north), 1000)
+        self.assertGreater((shoreward > 0).mean(), .97)
 
     def test_bridges_cross_the_water_and_do_not_follow_it(self):
         wet = shapely.STRtree(self.land.wet)
