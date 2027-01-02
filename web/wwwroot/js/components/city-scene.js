@@ -38,7 +38,7 @@ const MASSES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .
 export class CityScene extends HTMLElement {
   #about; #renderer; #camera; #controls; #scene; #sun; #resized; #listening; #flight; #signs = [];
   #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
-  #grids = new Map(); #frames = 0; #since = 0; #home = 1; #view = "";
+  #grids = new Map(); #frames = 0; #since = 0; #last = 0; #home = 1; #view = "";
   stats = {};
 
   connectedCallback() {
@@ -232,7 +232,12 @@ export class CityScene extends HTMLElement {
   // --- drawing ------------------------------------------------------------------------------
   #frame(now) {
     if (this.#flight) this.#fly();
-    if (!this.#controls.update() && !this.#changed) { this.#frames = 0; this.#since = now; return; }   // nothing moved
+    if (!this.#controls.update() && !this.#changed) {                            // nothing moved
+      if (this.#frames >= 10) { this.#measure(this.#last); this.#tell(); }
+      this.#frames = 0;
+      this.#since = now;
+      return;
+    }
     this.#changed = false;
     this.#stayInside();
     this.#followGround();
@@ -263,23 +268,32 @@ export class CityScene extends HTMLElement {
     this.dispatchEvent(new CustomEvent("city:view", { detail: { east: target.x, north: -target.z, heading: this.#heading, camera: [position.x, -position.z], ground } }));
   }
 
-  /* The speed is measured twice a second. Zoom and angle are told at once, or they would be wrong when the camera
-     stops. At zoom 1 the camera is as far from the middle of the view as at the start, at .5 it is twice as far. The angle is
-     0 when it looks along the horizon and 90 when it looks straight down. */
+  /* The speed is measured twice a second, and when a movement ends. Zoom and angle are told at once. */
   #count(now) {
-    const away = this.#controls.getDistance(), angle = THREE.MathUtils.radToDeg(Math.asin((this.#camera.position.y - this.#controls.target.y) / away));
-    const view = `zoom ${(this.#home / away).toFixed(2)}× (${Math.round(away)} m), angle ${Math.round(angle)}°`, measured = now - this.#since >= 500;
     this.#frames++;
-    if (measured) {
-      const { calls, triangles } = this.#renderer.info.render, fps = Math.round(this.#frames * 1000 / (now - this.#since));
-      this.stats = { fps, calls, triangles, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
-      this.#frames = 0;
-      this.#since = now;
-    }
-    if (!this.hasAttribute("stats") || !measured && view === this.#view) return;
-    this.#view = view;
-    const { fps, triangles } = this.stats, speed = fps ? [`${fps} frames a second`, `${(triangles / 1e6).toFixed(1)} million triangles`] : [];
-    this.querySelector("#readout").textContent = [view, `${this.#about.buildings} buildings`, ...speed].join(", ");
+    this.#last = now;
+    if (now - this.#since >= 500) this.#measure(now);
+    this.#tell();
+  }
+
+  #measure(now) {
+    const { calls, triangles } = this.#renderer.info.render, fps = Math.round(this.#frames * 1000 / (now - this.#since));
+    this.stats = { fps, calls, triangles, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
+    this.#frames = 0;
+    this.#since = now;
+  }
+
+  /* At zoom 1 the camera is as far from the middle of the view as at the start, at .5 it is twice as far. The angle is 0
+     when it looks along the horizon and 90 when it looks straight down. A narrow screen only shows the speed (city.css). */
+  #tell() {
+    if (!this.hasAttribute("stats")) return;
+    const away = this.#controls.getDistance(), angle = THREE.MathUtils.radToDeg(Math.asin((this.#camera.position.y - this.#controls.target.y) / away)), { fps, triangles } = this.stats;
+    const where = `zoom ${(this.#home / away).toFixed(2)}× (${Math.round(away)} m), angle ${Math.round(angle)}°, ${this.#about.buildings} buildings`;
+    const speed = fps ? `${fps} fps` : "", load = fps ? `, ${(triangles / 1e6).toFixed(1)} million triangles` : "";
+    const text = [fps ? `${where}, ` : where, speed, load];
+    if (text.join("") === this.#view) return;
+    this.#view = text.join("");
+    this.querySelector("#readout").replaceChildren(...text.map((part, i) => Object.assign(document.createElement("span"), { textContent: part, className: i === 1 ? "speed" : "more" })));
   }
 
   /* Near signs first; one that would cover another is left out. */

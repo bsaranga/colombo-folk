@@ -53,6 +53,7 @@ Needs the .NET 10 SDK.
 
 ```bash
 dotnet watch --project web       # http://localhost:5090
+dotnet run --project web --launch-profile network   # also for phones on the same Wi-Fi; they can then use the studio too
 dotnet test ColomboFolk.slnx
 python3 scripts/test_land.py           # plots and parcels
 python3 scripts/test_city.py           # what stands where in the 3D city
