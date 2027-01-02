@@ -46,6 +46,11 @@ of the whole city: when the crests of the waves arrive, and what colour the wate
 | Colour | blue, turquoise over the sand, brown where the river comes out | darker: petrol and moss green in Beira Lake, olive in the canals, brown in the river, and every pond has its own |
 | Sheltered | harbour and the water behind the breakwaters: no breakers, greener | |
 
+**Reflections.** When the camera looks down at less than 36°, buildings and trees are mirrored in the water, fully from 26° down.
+`web/wwwroot/js/city/mirror.js` draws the city once more for that, from below the water, in a picture half as wide and high as the screen (a third on
+phones). The ripples bend it, so it is clear in the canals and broken in the surf. It is only drawn again when something moves, and not at all from higher up
+or without water in view. Hills and banks are not mirrored.
+
 The pictures of the small waves and the foam are made by `python3 scripts/draw-waves.py` and are in git.
 
 While nothing else moves, the water is drawn 30 times a second, and only if there is water at least 50 metres wide on
@@ -67,13 +72,15 @@ These are at the top of `scripts/terrain.py`. Run `python3 scripts/generate-city
 | Where the swell comes from, how far its waves are apart, the colours of the water | the top of `scripts/waters.py` |
 | How often waves come | `SWELL` at the top of `web/wwwroot/js/city/ground.js`. Only needs a refresh |
 | How far out they break, how much foam | `breaks` and `much` in the shader, same file |
+| How bright buildings are in the water | `VIVID`, same file |
+| From which angle the water reflects, how sharply | `FADES` and `SHARE` at the top of `web/wwwroot/js/city/mirror.js`. Only needs a refresh |
 | Other colours and edges | the shader in `web/wwwroot/js/city/ground.js`. Only needs a refresh |
 
 `python3 scripts/test_terrain.py` checks the result.
 
 ## In the browser
 
-`web/wwwroot/js/city/ground.js` draws the land and `plants.js` what grows on it.
+`web/wwwroot/js/city/ground.js` draws the land, `plants.js` what grows on it and `mirror.js` what the water reflects.
 
 - The whole region is there from the start with little detail. The triangles at its edge are cut along the boundary itself, so the edge is straight from close by too.
 - Squares of 1 km get their own pictures near the camera.

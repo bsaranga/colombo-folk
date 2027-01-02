@@ -7,6 +7,7 @@
 
    Water is part of that surface. scripts/waters.py says which of it is sea, when the crests of the swell
    arrive and what colour it is. The sea rolls in, breaks and runs up the beach; lakes and canals lie still.
+   mirror.js draws what it reflects.
 
    The land ends sharply at the edge of the region: there is nothing beyond it.
 
@@ -15,7 +16,9 @@ import * as THREE from "three";
 import { GLTFLoader } from "../three/loaders/GLTFLoader.js";
 
 const SWELL = 9, WIND = [1.9, .8];                           // seconds from one crest to the next, and metres a second that the small waves move: long ones and short ones
+const VIVID = 1.6;                                           // how bright buildings are in the water: 1 is as in nature, where the sky outshines them
 const SKIRT = 5;                                             // metres that the rim of a square hangs down, to hide gaps to the next one
+const PATCH = 8;                                             // steps of the heights, both ways, of the patches in which it is remembered where water is
 const pictures = new THREE.TextureLoader();
 
 // --- heights -----------------------------------------------------------------------------------
@@ -28,6 +31,12 @@ export class Heights {
   whole(column, row) {
     const i = row * (this.count - 1) + column;
     return (this.inside[i >> 3] >> (i & 7) & 1) === 1;
+  }
+
+  /* Does this point lie in the region, or so close to it that the land, which is cut along its edge, may reach it? */
+  near(column, row) {
+    for (let j = Math.max(row - 2, 0); j < Math.min(row + 2, this.count - 1); j++) for (let i = Math.max(column - 2, 0); i < Math.min(column + 2, this.count - 1); i++) if (this.whole(i, j)) return true;
+    return false;
   }
 
   /* Metres above the sea. Between the points lie flat triangles, as they are drawn. */
@@ -136,8 +145,11 @@ const PARTS = /* glsl */`
   uniform sampler2D swells, tones, waves;
   uniform vec4 wholeFrame;                                   // what swells and tones cover
   uniform vec3 moment;                                       // how much of a swell has passed, and how far the small waves have moved, in pictures
+  uniform sampler2D mirror;                                  // what the water reflects, and where a point of the city is on that picture
+  uniform mat4 mirrorView;
+  uniform float mirrored;                                    // how much of it to show
   vec2 lean, east, north;                                    // east and north: metres from this pixel to the next
-  float roughly, wet, shine;
+  float roughly, wet, shine, glassy;
 
   float metres(sampler2D picture, vec4 frame, vec2 spot) {
     return (texture2D(picture, vec2(spot.x - frame.x, frame.y - spot.y) / frame.z).r * 255. - 128.) / 127. * frame.w;
@@ -154,6 +166,21 @@ const PARTS = /* glsl */`
     vec2 flip = vec2(1., -1.) / across;
     vec3 found = textureGrad(waves, turn * spot * flip - vec2(moved, 0.), turn * east * flip, turn * north * flip).rgb;
     return vec3((found.rg * 8. - 4.) * turn, found.b);
+  }
+
+  /* What a ripple that leans like this reflects. far: metres from the water to the buildings, more or less. */
+  vec4 glimpse(vec3 sight, vec2 leans, float far) {
+    vec3 ray = reflect(sight, normalize(vec3(leans.x, 1., -leans.y)));
+    vec4 at = mirrorView * vec4(vGround.x + ray.x * far, abs(ray.y) * far, vGround.z + ray.z * far, 1.);
+    return textureLod(mirror, at.xy / at.w * .5 + .5, 0.);
+  }
+
+  /* The ripples that are too small to see draw it out towards the viewer. */
+  vec4 reflection(float water) {
+    vec3 sight = normalize(vGround - cameraPosition);
+    vec2 ahead = normalize(vec2(sight.x, -sight.z)) * roughly * roughly;
+    float far = clamp(water, 0., 60.) + 8.;
+    return glimpse(sight, lean, far) * .32 + (glimpse(sight, lean - ahead * .5, far) + glimpse(sight, lean + ahead * .5, far)) * .23 + (glimpse(sight, lean - ahead, far) + glimpse(sight, lean + ahead, far)) * .11;
   }
 
   float turned(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
@@ -219,6 +246,7 @@ const PARTS = /* glsl */`
     roughly = mix(roughly, mix(mix(.07, .1, salt) + mix(.1, .2, salt) * smoothstep(.3, 5., pixel) * gusts, .85, foam), wet);
     lean = mix(lean, slope * (1. - .5 * foam), wet);
     shine = max(shine, wet);
+    glassy = wet * (1. - foam);
   }
 `;
 
@@ -247,7 +275,7 @@ const LAY = /* glsl */`
 
   float over = 1. - smoothstep(-.3, .3, street);              // a street on a bridge stays dry
   east = dFdx(spot); north = dFdy(spot);
-  wet = 0.; shine = 0.;
+  wet = 0.; shine = 0.; glassy = 0.;
 
   float part[8];
   part[0] = road * town;
@@ -302,6 +330,7 @@ function material(shared, own) {
       .replace("#include <map_fragment>", LAY)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor = roughly;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor = material.specularColorBlended = mix(vec3(.012), vec3(.022), shine);")     // dry earth and grass do not shine
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>\nif (glassy * mirrored > 0.) { vec4 seen = reflection(water) * glassy * mirrored; radiance = radiance * (1. - seen.a) + seen.rgb * ${VIVID.toFixed(2)}; reflectedLight.directDiffuse *= 1. - .6 * seen.a; }`)
       .replace("#include <normal_fragment_maps>", "normal = normalize(normal + (viewMatrix * vec4(lean.x, 0., -lean.y, 0.)).xyz);");
   };
   return m;
@@ -310,10 +339,10 @@ function material(shared, own) {
 // --- the land ----------------------------------------------------------------------------------
 export class Land {
   group = new THREE.Group();
-  #squares = new Map(); #about; #shared; #whole; #dry; #edges = new Map(); #pools = [];
+  #squares = new Map(); #about; #shared; #whole; #dry; #edges = new Map(); #pools = []; #waters = [];
 
-  /* about: the city as the page describes it. */
-  static async load(about) {
+  /* about: the city as the page describes it. mirror: what its water reflects. */
+  static async load(about, mirror) {
     const land = new Land(), bytes = fetch(about.heightsFile).then((r) => r.arrayBuffer());
     const [{ scene }, kinds, reliefs, streets, waters, covers, swells, tones, waves] = await Promise.all([new GLTFLoader().loadAsync(about.rim), layers(about.kinds, true), layers(about.reliefs), field(about.whole.streets, true), field(about.whole.water, true), field(about.whole.cover), field(about.whole.swell), field(about.whole.tones), tiling(about.waves)]);
     const half = 6144;
@@ -321,7 +350,7 @@ export class Land {
     tones.colorSpace = THREE.SRGBColorSpace;
     scene.traverse((o) => o.isMesh && land.#edges.set(o.material.name, o.geometry));
     land.heights = new Heights(about.heights, await bytes);
-    land.#shared = { kinds: { value: kinds }, reliefs: { value: reliefs }, blotches: { value: blotches() }, sizes: { value: about.layers },
+    land.#shared = { ...mirror.shared, kinds: { value: kinds }, reliefs: { value: reliefs }, blotches: { value: blotches() }, sizes: { value: about.layers },
       swells: { value: swells }, tones: { value: tones }, waves: { value: waves }, moment: { value: new THREE.Vector3() }, wholeFrame: { value: new THREE.Vector4(-half, half, half * 2, 1) } };
     land.#whole = { streets, waters, covers, streetFrame: [-half, half, half * 2, 12.7], waterFrame: [-half, half, half * 2, 127], coverFrame: [-half, half, half * 2, 1], distant: 1 };
     land.#dry = Object.assign(new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat), { needsUpdate: true });
@@ -342,20 +371,24 @@ export class Land {
       mesh.position.set(west + (c + .5) * block, 0, -(south + (r + .5) * block));
       if (edge) mesh.add(new THREE.Mesh(edge, mesh.material));
       mesh.traverse((o) => o.receiveShadow = true);
-      this.#findPool(c * cells, r * cells, cells);
+      for (let j = 0; j < cells; j += PATCH) for (let i = 0; i < cells; i += PATCH) this.#findPool(c * cells + i, r * cells + j, PATCH);
       this.group.add(mesh);
       this.#squares.set(name, { mesh, own, fine, coarse });
     }
   }
 
-  /* Remembers where there is water in this square that is at least two steps wide: where no land is above the sea. */
+  /* Remembers where there is water in this patch, and where it is at least two steps wide: where no land is above the sea. */
   #findPool(column, row, cells) {
-    const { step, count, half, values } = this.heights, box = new THREE.Box3();
+    const { step, count, half, values } = this.heights, pool = new THREE.Box3(), any = new THREE.Box3();
     const wide = (k) => !values[k] && !values[k - 1] && !values[k + 1] && !values[k - count] && !values[k + count];
     for (let j = row; j <= row + cells; j++) for (let i = column; i <= column + cells; i++) {
-      if (wide(j * count + i) && this.heights.whole(Math.min(i, count - 2), Math.min(j, count - 2))) box.expandByPoint(new THREE.Vector3(i * step - half, 0, half - j * step));
+      const k = j * count + i, spot = new THREE.Vector3(i * step - half, 0, half - j * step);
+      if (values[k] || !this.heights.near(i, j)) continue;
+      any.expandByPoint(spot);
+      if (wide(k)) pool.expandByPoint(spot);
     }
-    if (!box.isEmpty()) this.#pools.push(box);
+    if (!any.isEmpty()) this.#waters.push(any.expandByScalar(step));
+    if (!pool.isEmpty()) this.#pools.push(pool.expandByScalar(step));
   }
 
   /* Moves the water on to this moment, in seconds. */
@@ -364,9 +397,14 @@ export class Land {
   }
 
   /* Is there water on screen that is wide enough to see it move? */
-  flows(camera) {
+  flows(camera) { return this.#sees(camera, this.#pools); }
+
+  /* Is there any water on screen? */
+  shines(camera) { return this.#sees(camera, this.#waters); }
+
+  #sees(camera, boxes) {
     const seen = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-    return this.#pools.some((box) => seen.intersectsBox(box));
+    return boxes.some((box) => seen.intersectsBox(box));
   }
 
   /* Shows a square in all its detail. */

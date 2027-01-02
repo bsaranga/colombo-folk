@@ -4,7 +4,7 @@
 
    The city comes in squares. Far away a building is a bare shape in its own colours; near the camera
    the same one has windows, doors and columns. ../city/ground.js draws the land, ../city/plants.js what grows on it,
-   and ../city/copies.js the buildings that stand in several places.
+   ../city/copies.js the buildings that stand in several places, and ../city/mirror.js what the water reflects.
 
    start="east north width"      what to show first, in metres
    stats                         say the zoom, the angle of the camera and how fast it draws, for development
@@ -21,6 +21,7 @@ import { GLTFLoader } from "../three/loaders/GLTFLoader.js";
 import { HDRLoader } from "../three/loaders/HDRLoader.js";
 import { Copies } from "../city/copies.js";
 import { Land } from "../city/ground.js";
+import { Mirror } from "../city/mirror.js";
 import { Plants } from "../city/plants.js";
 
 const SUN = new THREE.Vector3(-.42, .52, .8).normalize();   // from the south-west, as in the photograph of the sky
@@ -41,8 +42,8 @@ const MASSES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .
 
 export class CityScene extends HTMLElement {
   #about; #renderer; #camera; #controls; #scene; #sun; #resized; #listening; #flight; #signs = [];
-  #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #copies; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
-  #grids = new Map(); #frames = 0; #since = 0; #last = 0; #drawn = 0; #load = {}; #home = 1; #view = "";
+  #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #copies; #mirror; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
+  #grids = new Map(); #late = false; #frames = 0; #since = 0; #last = 0; #drawn = 0; #load = {}; #home = 1; #view = "";
   stats = {};
 
   connectedCallback() {
@@ -82,6 +83,7 @@ export class CityScene extends HTMLElement {
       this.#scene.add(spot);
       return { ...l, spot, reach: Math.max(CLOSEST, l.radius * CLOSE), levels: {} };
     });
+    this.#mirror = new Mirror(this.#renderer);
     this.#copies = new Copies(this.#about.models, this.#renderer, () => this.#changed = true);
     this.#scene.add(this.#copies.group);
     this.#signs = [...this.querySelectorAll("a[data-at]")].map((link) => {
@@ -145,6 +147,11 @@ export class CityScene extends HTMLElement {
   get #heading() {
     const { target } = this.#controls, { position } = this.#camera;
     return THREE.MathUtils.radToDeg(Math.atan2(target.x - position.x, position.z - target.z));
+  }
+
+  /* The degrees that it looks down: 0 is along the horizon. */
+  get #angle() {
+    return THREE.MathUtils.radToDeg(Math.asin((this.#camera.position.y - this.#controls.target.y) / this.#controls.getDistance()));
   }
 
   select(href) {
@@ -238,7 +245,9 @@ export class CityScene extends HTMLElement {
   // --- drawing ------------------------------------------------------------------------------
   #frame(now) {
     if (this.#flight) this.#fly();
-    if (!this.#controls.update() && !this.#changed) {                            // nothing moved, except perhaps the water and the flags
+    const moved = this.#controls.update() || this.#changed;
+    if (!moved && !this.#late) {                                                 // nothing moved, except perhaps the water and the flags
+      if (this.#land) this.#mirror.prepare(this.#scene, this.#camera, [this.#land.group]);
       if (!STILL.matches && (this.#land?.flows(this.#camera) || this.#copies.waving)) {
         if (now - this.#drawn < CALM - 4) return;
         this.#draw(now, false);
@@ -251,6 +260,7 @@ export class CityScene extends HTMLElement {
       return;
     }
     this.#changed = false;
+    this.#late = moved && this.#mirror.on;                                        // what it reflects has the shadows of the frame before: draw one more
     this.#stayInside();
     this.#followGround();
     this.#loadSquares();
@@ -278,6 +288,10 @@ export class CityScene extends HTMLElement {
     }
     this.#renderer.shadowMap.autoUpdate = shadows;
     this.#renderer.info.reset();
+    if (shadows && this.#land) {
+      this.#mirror.angle = this.#land.shines(this.#camera) ? this.#angle : 90;
+      if (this.#mirror.on) this.#mirror.draw(this.#scene, this.#camera, [this.#land.group]);
+    }
     this.#renderer.render(this.#scene, this.#camera);
     const { calls, triangles } = this.#renderer.info.render;
     if (shadows) this.#load = { calls, triangles };
@@ -313,8 +327,8 @@ export class CityScene extends HTMLElement {
      when it looks along the horizon and 90 when it looks straight down. A narrow screen only shows the speed (city.css). */
   #tell() {
     if (!this.hasAttribute("stats")) return;
-    const away = this.#controls.getDistance(), angle = THREE.MathUtils.radToDeg(Math.asin((this.#camera.position.y - this.#controls.target.y) / away)), { fps, triangles } = this.stats;
-    const where = `zoom ${(this.#home / away).toFixed(2)}× (${Math.round(away)} m), angle ${Math.round(angle)}°, ${this.#about.buildings} buildings`;
+    const away = this.#controls.getDistance(), { fps, triangles } = this.stats;
+    const where = `zoom ${(this.#home / away).toFixed(2)}× (${Math.round(away)} m), angle ${Math.round(this.#angle)}°, ${this.#about.buildings} buildings`;
     const speed = fps ? `${fps} fps` : "", load = fps ? `, ${(triangles / 1e6).toFixed(1)} million triangles` : "";
     const text = [fps ? `${where}, ` : where, speed, load];
     if (text.join("") === this.#view) return;
@@ -349,7 +363,7 @@ export class CityScene extends HTMLElement {
 
   /* The land with little detail, all of it at once. Squares get their own pictures as the camera comes near. */
   async #loadLand() {
-    this.#land = await Land.load(this.#about.land);
+    this.#land = await Land.load(this.#about.land, this.#mirror);
     this.#scene.add(this.#land.group);
     for (const sign of this.#signs) sign.at.y = sign.top + 6 + this.#height(sign.east, sign.north);
     this.#changed = true;
