@@ -8,6 +8,7 @@ Colonial buildings for the 3D game, generated from a plot outline and a few choi
 |---|---|
 | [generator/](generator/README.md) | Recipe in, `.glb` out. **Start here.** |
 | [landmarks/](landmarks/README.md) | Sixteen buildings modelled by hand |
+| [blender/](blender/README.md) | Detailed buildings made in Blender from design sheets: the Harbour Office, for the Port District |
 | [library/references/](library/references/README.md) | 45 photographs of real buildings, by element, with what to take from each |
 | [library/textures/](library/textures/README.md) | Free (CC0) textures and the script that fetches them |
 | [library/models/](library/models/README.md) | Free (CC0) street things: lamps, carts, casks, plants, each for three distances |

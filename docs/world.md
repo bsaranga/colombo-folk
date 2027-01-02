@@ -53,6 +53,14 @@ change:
 | Premadasa Stadium | Cricket Ground |
 | Colombo City Center | Colombo Emporium |
 
+## Made for a district
+
+Buildings of our own, from design sheets. They stand for nothing in the real city.
+
+| Building | District | Where it is now |
+|---|---|---|
+| Harbour Office | Port District | Modelled in full detail ([3d-experiments/blender](../3d-experiments/blender/README.md)). Not in the city yet: it needs a plot and lighter versions |
+
 ## Next
 
 The land is laid out in the studio: districts, plots and parcels ([land.md](land.md)), and hotspots that the
