@@ -8,7 +8,7 @@
    Change: drag a corner to move it, or a small knob between two corners to add one there. A
    corner dropped on the one beside it goes away. */
 import { MapPart } from "./map-part.js";
-import { svgElement } from "./svg.js";
+import { svgElement } from "../svg.js";
 
 const SAME = 12;      // pixels; corners closer than this are one
 const HELP = {

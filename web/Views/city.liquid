@@ -18,11 +18,21 @@
     {% assign panel = model.Panel %}{% include model.PanelTemplate %}
   </aside>
 
-  <nav id="camera" aria-label="View controls" hidden>
-    <button type="button" data-zoom="1.6" aria-label="Zoom in">+</button>
-    <button type="button" data-zoom="0.625" aria-label="Zoom out">−</button>
-    <button type="button" data-zoom="reset" aria-label="Back to the start">⌂</button>
-  </nav>
+  {% unless model.Scene == "" %}<div id="instruments">
+    <city-chart src="{{ model.Chart }}" hidden>
+      <svg viewBox="{{ model.Bounds }}" role="img" aria-label="Map of the whole city: click or drag to go somewhere else">
+        <defs><radialGradient id="seen" gradientUnits="userSpaceOnUse"><stop offset="0" stop-opacity=".75"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>
+        <g class="ground"></g>
+        <polygon/><circle r="210"/>
+      </svg>
+      <img src="{{ '/instruments/map-frame.webp' | asset }}" alt="">
+    </city-chart>
+    <city-compass hidden>
+      <button type="button" title="Turn to the north" aria-label="Turn to the north">
+        <img class="card" src="{{ '/instruments/compass-card.webp' | asset }}" alt=""><img src="{{ '/instruments/compass-case.webp' | asset }}" alt="">
+      </button>
+    </city-compass>
+  </div>
 
-  <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · <details><summary>Heights: Copernicus</summary>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</details></footer>
+  {% endunless %}<footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · <details><summary>Heights: Copernicus</summary>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</details></footer>
 </city-scene>

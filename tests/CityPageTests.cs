@@ -100,7 +100,7 @@ public class CityPageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     {
         var html = await _client.GetStringAsync("/");
         html = Regex.Replace(html, "\"/js/[^\"]+\":", "");   // names in the import map, not addresses
-        var files = Regex.Matches(html, "/(?:city|css|js)/[^\", ]+").Select(m => m.Value).Distinct().ToList();
+        var files = Regex.Matches(html, "/(?:city|css|js|map|instruments)/[^\", ]+").Select(m => m.Value).Distinct().ToList();
 
         Assert.True(files.Count > (_made ? 60 : 8));
         foreach (var url in files)
@@ -116,7 +116,7 @@ public class CityPageTests(WebApplicationFactory<Program> factory) : IClassFixtu
     {
         var html = await _client.GetStringAsync("/places/beira-clock-tower");
         var used = Regex.Matches(html, "<([a-z]+-[a-z]+)[ >]").Select(m => m.Groups[1].Value).Distinct().ToList();
-        Assert.Equal(["city-scene", "map-focus"], used);
+        Assert.Equal(_made ? ["city-scene", "map-focus", "city-chart", "city-compass"] : ["city-scene", "map-focus"], used);
         foreach (var name in used)
         {
             var url = Regex.Match(html, $"\"/js/components/{name}.js\":\"([^\"]+)\"").Groups[1].Value;

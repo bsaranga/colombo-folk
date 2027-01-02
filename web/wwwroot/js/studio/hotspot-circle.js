@@ -7,7 +7,7 @@
    Tap the map to put a new one there. Drag the middle to move it, and the knob on the ring, which
    is one spread from the middle, to make it wider or narrower. */
 import { MapPart } from "./map-part.js";
-import { svgElement } from "./svg.js";
+import { svgElement } from "../svg.js";
 
 const TINY = 20;      // pixels; a ring smaller than this is brought closer
 const HELP = { empty: "Tap the map where the middle is.", placed: "Drag the middle to move it, or the knob on the ring to change the spread." };

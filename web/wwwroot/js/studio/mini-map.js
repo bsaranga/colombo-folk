@@ -1,7 +1,7 @@
 /* <mini-map src="...">: the whole region, with a frame around what is on screen. Click or
    drag to move the map. The server draws the <svg> inside it, with a dot for each district. */
 import { MapPart } from "./map-part.js";
-import { loadSvg } from "./svg.js";
+import { loadSvg } from "../svg.js";
 
 export class MiniMap extends MapPart {
   #svg; #frame;

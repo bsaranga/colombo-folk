@@ -6,7 +6,7 @@
    Files are asked for when they come into view and kept after that. Their addresses
    change with their content, so the browser also keeps them between visits. */
 import { MapPart } from "./map-part.js";
-import { loadSvg, svgElement } from "./svg.js";
+import { loadSvg, svgElement } from "../svg.js";
 
 const RETRY = 3000;
 const TROUBLE = "Part of the map did not load. Trying again.";

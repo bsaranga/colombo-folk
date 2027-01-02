@@ -41,8 +41,8 @@ public sealed record CityMap(
 /// <summary>A place a player can open. At is "east north height radius" in metres.</summary>
 public sealed record CityPlace(string Name, string Href, string At, bool Selected);
 
-/// <summary>Scene is empty until the city has been made.</summary>
-public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlace> Places, bool Studio, string PanelTemplate, object? Panel)
+/// <summary>Scene is empty until the city has been made. Chart is the address of the small map, and Bounds what it covers: left, top, width and height.</summary>
+public sealed record CityView(string Scene, string Start, string Chart, string Bounds, IReadOnlyList<CityPlace> Places, bool Studio, string PanelTemplate, object? Panel)
 {
     public static CityView From(
         CityMap? city, WorldMap world, BuildingCatalog buildings, StartView start, Assets assets, bool studio, string panelView, object? panel, string path)
@@ -93,6 +93,7 @@ public sealed record CityView(string Scene, string Start, IReadOnlyList<CityPlac
         var at = world.Projection.ToGround(start.Lat, start.Lon);
         return new(
             scene is null ? "" : JsonSerializer.Serialize(scene, JsonSerializerOptions.Web), Numbers(at.East, at.North, start.Width),
+            assets.Url("/map/mini.svg"), Numbers(world.Bounds),
             [.. world.Places.Select(p => Place(Link.To(p), p.Ground, p.Radius))
                 .Concat(buildings.All.Select(b => Place(Link.To(b), world.Projection.ToGround(b.Lat, b.Lon), 50)))],
             studio, panelView, panel);

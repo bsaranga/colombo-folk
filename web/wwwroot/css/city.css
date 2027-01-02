@@ -10,6 +10,29 @@ city-scene canvas:active { cursor: grabbing; }
 .sign[aria-current] { background: var(--map-accent); }
 .sign:not(.placed) { visibility: hidden; }
 
+/* The map in its frame of teak above the credits, and the compass on a corner of it where there is only sea. The pictures come from scripts/draw-instruments.py. */
+city-scene { --chart: clamp(124px, 17vw, 212px); }
+#instruments { position: fixed; right: 12px; bottom: 44px; width: var(--chart); }
+#instruments img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+city-chart {
+  display: block; position: relative; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+  --map-sea: #7fa9a6; --map-shallow: #93b7af; --map-shore: #abc6b8; --map-inland: #6f9c9b; --map-bank: #b59d6e;
+  --map-land: #e6d5a9; --map-bare: #ead9b0; --map-paved: #dcc797; --map-sand: #efdfb0; --map-stone: #cdb888; --map-plaza: #dcc797;
+  --map-park: #c3c184; --map-wood: #aeb375; --map-wetland: #b3ba8a; --map-pitch: #bcbd7e; --map-boundary: #5b3b22;
+  --map-road-trunk: #6d4526; --map-road-primary: #7f5734; --map-road-secondary: #93704a; --map-road-tertiary: #a98a61; --map-rail: #4a3426;
+}
+city-chart svg { --mpp: 62; position: absolute; inset: 7%; width: 86%; height: 86%; background: #1c120b; cursor: pointer; touch-action: none; }
+city-chart polygon { fill: url(#seen); stroke: url(#seen); stroke-width: 90; stroke-linejoin: round; }
+city-chart stop { stop-color: #b3261a; }
+city-chart circle { fill: #b3261a; stroke: #fff3d6; stroke-width: 75; }
+city-compass { position: absolute; left: -24%; top: -24%; width: 54%; aspect-ratio: 1; }
+city-compass button { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: none; box-shadow: 0 3px 8px rgba(0, 0, 0, .55); }
+city-compass button:hover { background: none; filter: brightness(1.12); }
+city-compass .card { will-change: rotate; }
+
+/* On a phone there is no room for the panel beside them. */
+@media (max-width: 640px) { city-scene #panel { top: 64px; bottom: auto; } }
+
 /* Without JavaScript there is no city to see, but its places can still be opened. */
 @media (scripting: none) {
   #signs { position: fixed; inset: 70px 12px auto; display: flex; flex-wrap: wrap; gap: 8px; }

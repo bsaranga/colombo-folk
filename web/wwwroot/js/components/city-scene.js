@@ -9,6 +9,9 @@
    stats                         say the zoom, the angle of the camera and how fast it draws, for development
    select(href)                  flies to a place; <map-focus> calls it
    look(east, north, distance, { up, turn })   puts the camera somewhere, angles in degrees
+   goTo(east, north)             moves the middle of the view there; turnTo(heading) turns to a compass direction
+   city:view                     event, whenever the view has changed: the middle of it (east, north), the heading in degrees
+                                 from the north, where the camera is, and the corners of the ground on screen
 
    Metres all the way: x is east, y is up and z is south of the map origin. */
 import * as THREE from "three";
@@ -22,6 +25,7 @@ const SUN = new THREE.Vector3(-.42, .52, .8).normalize();   // from the south-we
 const HAZE = 0xcfd8d8, OUTSIDE = 0x000000;                   // thin haze over distant land; nothing at all beyond the edge of the region, nor above it
 const NEAREST = 500, FARTHEST = 2200;                         // zoomed all the way in and out: metres from the camera to the middle of the view
 const FLATTEST = 10, STEEPEST = 50;                          // degrees that the camera looks down: 0 is along the horizon, 90 straight down
+const VIEW = 6000;                                           // ground further from the camera than this does not count as on screen, when it looks along the horizon
 const REACH = 2600;                                          // trees and the bare shapes of buildings are loaded this far from the middle of the view
 const SHARP = [1900, 2900], BUSHES = [650, 1100];            // metres from the camera to where a square shows its streets in detail, or its undergrowth, and to where that is let go again
 const AGAIN = 5000;                                          // milliseconds before a file that did not come is asked for again
@@ -121,6 +125,22 @@ export class CityScene extends HTMLElement {
     this.#changed = true;
   }
 
+  goTo(east, north) {
+    const { target } = this.#controls, away = this.#camera.position.clone().sub(target);
+    this.#flight = null;
+    this.#level = this.#height(east, north);
+    this.#camera.position.copy(target.set(east, this.#level, -north)).add(away);
+    this.#changed = true;
+  }
+
+  turnTo(heading) { this.#flight = { heading }; }
+
+  /* The compass direction that the camera looks in. */
+  get #heading() {
+    const { target } = this.#controls, { position } = this.#camera;
+    return THREE.MathUtils.radToDeg(Math.atan2(target.x - position.x, position.z - target.z));
+  }
+
   select(href) {
     const place = this.#signs.find(({ link }) => link.getAttribute("href") === href);
     for (const { link } of this.#signs) link.removeAttribute("aria-current");
@@ -136,13 +156,25 @@ export class CityScene extends HTMLElement {
   }
 
   #fly() {
-    const { to, away } = this.#flight;
+    const { to, away, heading } = this.#flight;
     const step = !this.#renderer.info.render.frame || matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : .09;   // opened at its own address: be there already
+    if (heading !== undefined) this.#turn(heading, step);
+    else this.#approach(to, away, step);
+    this.#changed = true;
+  }
+
+  #turn(heading, step) {
+    const { target } = this.#controls, { position } = this.#camera;
+    const left = THREE.MathUtils.euclideanModulo(heading - this.#heading + 180, 360) - 180, there = Math.abs(left) < .2;       // the short way round
+    position.sub(target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -THREE.MathUtils.degToRad(there ? left : left * step)).add(target);
+    if (there) this.#flight = null;
+  }
+
+  #approach(to, away, step) {
     this.#controls.target.lerp(to, step);
     this.#camera.position.lerp(away, step);
     if (this.#camera.position.distanceTo(away) < 1) this.#flight = null;
     this.#level = this.#height(this.#controls.target.x, -this.#controls.target.z);
-    this.#changed = true;
   }
 
   /* Keeps the middle of the view on the map. */
@@ -177,12 +209,6 @@ export class CityScene extends HTMLElement {
       const place = this.#placeAt(e.clientX / canvas.clientWidth * 2 - 1, 1 - e.clientY / canvas.clientHeight * 2);
       if (place) place.link.click(); else close();
     });
-    const buttons = this.querySelector("#camera");
-    buttons.hidden = false;
-    buttons.addEventListener("click", (e) => {
-      const zoom = e.target.closest("[data-zoom]")?.dataset.zoom;
-      if (zoom === "reset") this.goHome(); else if (zoom) this.#zoom(+zoom);
-    }, { signal });
     window.addEventListener("keydown", (e) => {
       if (e.target.closest?.("input, textarea, select")) return;                 // typing
       if (e.key === "+" || e.key === "=") this.#zoom(1.4);
@@ -222,7 +248,19 @@ export class CityScene extends HTMLElement {
     this.#renderer.info.reset();
     this.#renderer.render(this.#scene, this.#camera);
     this.#placeSigns();
+    this.#tellView();
     this.#count(now);
+  }
+
+  /* The ground on screen is where the lines through its corners come down, or a far point below them if they go up. */
+  #tellView() {
+    const { target } = this.#controls, { position } = this.#camera;
+    const ground = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([x, y]) => {
+      const line = new THREE.Vector3(x, y, .5).unproject(this.#camera).sub(position), flat = Math.hypot(line.x, line.z);
+      const far = Math.min(VIEW, line.y < 0 ? (position.y - target.y) * flat / -line.y : VIEW) / flat;
+      return [position.x + line.x * far, -position.z - line.z * far];
+    });
+    this.dispatchEvent(new CustomEvent("city:view", { detail: { east: target.x, north: -target.z, heading: this.#heading, camera: [position.x, -position.z], ground } }));
   }
 
   /* The speed is measured twice a second. Zoom and angle are told at once, or they would be wrong when the camera

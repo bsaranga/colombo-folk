@@ -116,6 +116,11 @@ It lives in web components, one per file in `web/wwwroot/js/components/`:
 |---|---|
 | `<city-scene start>` | the 3D city: camera, light, loading, and the signs over places; surrounds the page |
 | `<map-focus href>` | points the city at a place while it is on the page |
+| `<city-chart src>` | the small map: where the view is and what it shows; click or drag to go there |
+| `<city-compass>` | the compass: its card turns with the view, its button turns the view to the north |
+
+The chart and the compass know the view only from the event `city:view`, which `<city-scene>` sends whenever it changes.
+Their frame and case are pictures made by `scripts/draw-instruments.py`; the map in the frame is the studio's, in other colours (`city.css`).
 
 The studio's flat map has its own, in `web/wwwroot/js/studio/`:
 

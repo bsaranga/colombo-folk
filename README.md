@@ -73,6 +73,7 @@ python3 scripts/extract-relief.py    # heights, from Copernicus: data/region/rel
 python3 scripts/generate-map.py      # web/Data/world.json, and the studio's flat map in web/wwwroot/map/
 python3 scripts/generate-land.py     # plots and parcels for the studio: web/Data/land.json
 python3 scripts/generate-city.py     # the 3D city, built on those plots: web/wwwroot/city/ and web/Data/city.json
+python3 scripts/draw-instruments.py  # the compass and the frame of the small map: web/wwwroot/instruments/ (in git)
 ```
 
 Restart the app afterwards: it reads `world.json` and `city.json` at startup. Colours, zoom limits and
