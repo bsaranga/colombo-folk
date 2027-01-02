@@ -32,7 +32,7 @@ controls.maxPolarAngle = Math.PI / 2 - .01;
 const started = performance.now();
 const models = Object.fromEntries(await Promise.all(Object.keys(levels).map(async (level) => [level, await loadBuilding(file(level))])));
 const loadTime = performance.now() - started;
-const street = new THREE.Group();
+const street = new THREE.Group(), flags = [];
 scene.add(street);
 
 // Some life along the front of a building: [name, metres from the middle as part of its width, metres before the front, turn, scale].
@@ -49,15 +49,24 @@ async function furnish(spots) {
   if (things = next) scene.add(things.group);
 }
 
+function wave(model) {
+  for (const clip of model.animations) {
+    flags.push(new THREE.AnimationMixer(model));
+    flags.at(-1).clipAction(clip).play();
+  }
+  return model;
+}
+
 function fill() {
   street.clear();
+  flags.length = 0;
   const spots = [];
   const count = Math.max(1, Math.min(100, +panel.copies.value || 1)), across = Math.ceil(Math.sqrt(count));
   for (let i = 0; i < count; i++) {
     const lod = new THREE.LOD();
     for (const [level, from] of Object.entries(levels)) {
-      if (panel.level.value === 'auto') lod.addLevel(models[level].clone(), from, .05);
-      else if (panel.level.value === level) lod.addLevel(models[level].clone(), 0);
+      if (panel.level.value === 'auto') lod.addLevel(wave(models[level].clone()), from, .05);
+      else if (panel.level.value === level) lod.addLevel(wave(models[level].clone()), 0);
     }
     lod.position.set((i % across - (across - 1) / 2) * (w + 14), 0, -Math.floor(i / across) * (d + 14));
     street.add(lod);
@@ -89,6 +98,7 @@ renderer.setAnimationLoop((now) => {
     camera.updateProjectionMatrix();
   }
   controls.update();
+  for (const flag of flags) flag.setTime(now / 1000);      // all in step, so that a change of level does not show
   things?.update(camera, panel.level.value === 'auto' ? undefined : panel.level.value);
   renderer.info.reset();
   renderer.render(scene, camera);

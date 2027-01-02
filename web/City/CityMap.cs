@@ -14,6 +14,12 @@ public sealed record CityMaterial(string Pictures, string Kind);
 /// front, Top its height, Radius how far it reaches and Up how high its ground is, in metres. Href is the place it belongs to.</summary>
 public sealed record CityLandmark(string Name, string Href, double East, double North, double Faces, double Top, double Radius, double Up = 0);
 
+/// <summary>Where one copy of a model stands. Faces and Up are as for a landmark.</summary>
+public sealed record CitySpot(double East, double North, double Up, double Faces);
+
+/// <summary>A building that stands in several places, from data/placed.json. Levels says from how many metres each of its files is shown.</summary>
+public sealed record CityModel(string Name, IReadOnlyDictionary<string, double> Levels, IReadOnlyList<CitySpot> At);
+
 /// <summary>Made by 3d-experiments/library/plants/make.py: Kinds are in the order of the numbers in the files of plants.</summary>
 public sealed record CityPlants(IReadOnlyList<double> Up, double Frame, [property: JsonPropertyName("plants")] IReadOnlyDictionary<string, JsonElement> Kinds);
 
@@ -31,7 +37,7 @@ public sealed record CityMap(
     IReadOnlyList<string> Tiles, IReadOnlyList<string> Masses, IReadOnlyList<string> Ground,
     IReadOnlyList<string> Water, IReadOnlyList<string> Things, IReadOnlyList<string> Trees, IReadOnlyList<string> Under,
     CityHeights Heights, IReadOnlyList<double> Layers, CityPlants Plants,
-    IReadOnlyList<CityLandmark> Landmarks, IReadOnlyDictionary<string, CityMaterial> Materials)
+    IReadOnlyList<CityLandmark> Landmarks, IReadOnlyDictionary<string, CityMaterial> Materials, IReadOnlyList<CityModel>? Models = null)
 {
     public static CityMap Load(string path) =>
         JsonSerializer.Deserialize<CityMap>(File.ReadAllText(path), JsonSerializerOptions.Web)
@@ -81,6 +87,11 @@ public sealed record CityView(string Scene, string Start, string Chart, string B
                 l.East, l.North, l.Up, l.Faces, l.Radius,
                 Near = assets.Url($"/city/landmarks/{l.Name}-near.glb"),
                 Far = assets.Url($"/city/landmarks/{l.Name}-far.glb"),
+            }),
+            Models = (city.Models ?? []).Select(m => new
+            {
+                m.At,
+                Levels = m.Levels.Select(l => new { From = l.Value, File = assets.Url($"/city/models/{m.Name}-{l.Key}.glb") }),
             }),
             Materials = city.Materials.ToDictionary(m => m.Key, m => new
             {

@@ -1,6 +1,6 @@
 # Buildings modelled in Blender
 
-From a design sheet to a detailed model, one script for each building. These are originals for close views and pictures: too heavy for the game, which needs simpler copies for near and far.
+From a design sheet to a detailed model, one script for each building. The originals are for close views and pictures. The game gets [light versions](#for-the-game) of them.
 
 ![The Harbour Office](harbour-office.webp)
 
@@ -15,6 +15,9 @@ From a design sheet to a detailed model, one script for each building. These are
 | `ropes.py` | Ropes that fall and settle |
 | `flags.py` | Flags that wave without a seam |
 | `flag.npz` | The movement of the flag: 96 frames |
+| `harbour_office_game.py` | Makes the light versions for the game |
+| `light.py` | What light versions share: simple shapes, baking, compressed pictures, the `.glb` file |
+| `test_game_models.py` | Checks the files for the game |
 | `weather/` | What the rain left behind: four pictures and the traces of about 1,500 drops |
 
 The textures are not in git. If surfaces are pink, run `python3 prepare.py` in [library/textures/](../library/textures/README.md).
@@ -30,6 +33,38 @@ Sizes are at the top of `harbour_office.py`. Then build it again, which replaces
 The shutters at the back are random: shut, ajar, open or gone, with slats missing. For another arrangement, change the number in `random.Random(13)` in `joinery()`. How far they open and how worn they are is in `shutters()` in `shaping.py`.
 
 Changes made by hand in the `.blend` are lost when you do this. Save those under another name.
+
+## For the game
+
+Three versions, in `../viewer/models/`. Each is one file with everything in it: the building, the weathering baked into its pictures, and the flag.
+
+| File | From | Triangles | Pictures | Size |
+|---|---|---|---|---|
+| `harbour-office-near.glb` | 0 m | 3,471 | 1024 pixels | 1.4 MB |
+| `harbour-office-mid.glb` | 700 m | 1,597 | 512 pixels | 460 KB |
+| `harbour-office-far.glb` | 1400 m | 373 | 256 pixels | 50 KB |
+
+The original has 278,384 triangles. The city's camera comes no closer than 500 m, where a metre is about 6 pixels. So balusters, slats and tiles are only painted on.
+
+In the city it stands on the plots that `data/placed.json` names ([how](../../docs/density.md#a-model-on-several-plots)). Run `scripts/generate-city.py` after making the files again: it copies them.
+
+See them in the [viewer](../README.md#try-it): choose `harbour-office`. The view `city` is the closest that the city gets.
+
+Make them again after changing the original (about 5 minutes), then run the test:
+
+```sh
+brew install basis_universal          # once: compresses the pictures
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python harbour_office_game.py
+python3 test_game_models.py
+```
+
+Good to know when loading them:
+
+- **Pictures** are KTX2, which stays compressed on the graphics card. three.js needs its `KTX2Loader` for that; `web/wwwroot/js/city/copies.js` shows how.
+- **The flag** is an animation called `wave`, 4 seconds long, without a seam. It is a mix of 5 to 16 shapes, so it costs almost nothing.
+- **The middle of the quay** is the middle of the model, its paving is at height 0, and the front looks south, as with the landmarks. The quay goes 1.05 m down.
+- **Shadows:** set `shadowSide` to `DoubleSide`, as for everything in the city. Faces that nobody sees are left out.
+- **Sharpness:** set `anisotropy` to 8 on the pictures, as for everything in the city. Without it the far version looks washed out.
 
 ## The rope on the anchor
 

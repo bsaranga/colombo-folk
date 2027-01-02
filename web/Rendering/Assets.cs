@@ -28,10 +28,10 @@ public sealed class Assets(IWebHostEnvironment env)
 
     /// <summary>Our JavaScript modules. They import each other by plain address; the import
     /// map leads the browser to the current version of each. Urls are those the
-    /// city needs; the studio brings its own.</summary>
+    /// city needs; the studio brings its own. What lies in a folder "basis" is no module: a worker loads it.</summary>
     public Modules Modules()
     {
-        var urls = Scripts("/js").Where(path => !path.Contains("htmx")).Order(StringComparer.Ordinal).ToDictionary(path => path, Url);
+        var urls = Scripts("/js").Where(path => !path.Contains("htmx") && !path.Contains("/basis/")).Order(StringComparer.Ordinal).ToDictionary(path => path, Url);
         var city = urls.Where(url => !url.Key.StartsWith("/js/studio/")).Select(url => url.Value).ToList();
         urls["three"] = urls["/js/three/build/three.module.js"];
         return new(JsonSerializer.Serialize(new { imports = urls }), city);

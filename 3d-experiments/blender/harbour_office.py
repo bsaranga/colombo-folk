@@ -44,6 +44,10 @@ FLOOR, SPRING, STRING, UPPER, SPRING2, ARCHITRAVE, CORNICE, TOP, PARAPET = .45, 
 EAVES, RIDGE = (.6, 10.72), (6.0, 13.0)                   # y and z of the roof
 BALCONY, TOWER = 6.4, 13.35
 QUAY = (-17.2, 17.2, -6.6, 14.6)
+PALM, PALM_SIZE = (-4.9, -2.9, 0), .9
+CRATES = [(-15.6, 1.5, 1.9, 1.35, 1.3, 84), (-15.75, 3.9, 1.7, 1.4, 1.25, 96), (6.5, -1.5, 1.45, 1.15, 1.2, 8), (10.6, -1.45, 1.4, 1.2, 1.25, -6), (8.9, -1.3, .9, .8, .75, 20)]     # x, y, width, depth, height, turn
+ANCHOR = Matrix.Translation((-13.1, -4.3, .1)) @ Matrix.Rotation(math.radians(12), 4, "Z") @ Matrix.Rotation(math.radians(-9), 4, "X")
+BOLLARD, MOORING = (5.0, -5.75, 0), (-7.2, -5.95, 0)
 
 STRING_PROFILE = [(0, 0), (.06, .02), (.06, .1), (.12, .14), (.2, .2), (.2, .29), (.23, .3), (.23, .35), (0, .37)]
 CORNICE_PROFILE = [(0, 0), (.08, 0), (.08, .12), (.15, .16), (.24, .19), (.34, .28), (.34, .33), (.5, .35), (.5, .46), (.56, .49), (.56, .55), (0, .58)]
@@ -537,23 +541,22 @@ def things(m):
     """A palm in a tub, crates, an anchor, a bollard with its rope, and a stone with a mooring ring."""
     dice, c = random.Random(8), place("8 Things on the quay")
     made = []
-    size = .9
-    tub, plant, at = Part("Tub"), Part("Palm"), Matrix.Translation((-4.9, -2.9, 0)) @ Matrix.Rotation(dice.uniform(0, 6), 4, "Z") @ Matrix.Scale(size, 4)
+    size = PALM_SIZE
+    tub, plant, at = Part("Tub"), Part("Palm"), Matrix.Translation(PALM) @ Matrix.Rotation(dice.uniform(0, 6), 4, "Z") @ Matrix.Scale(size, 4)
     lathe(tub, [(0, 0), (.62, 0), (.84, 1.12), (.92, 1.12), (.94, 1.3), (.78, 1.3), (.76, 1.16), (0, 1.16)], 12, "crate", at, smooth=False)
     for a, b, r in ((.22, .32, .68), (.82, .92, .80)):
         lathe(tub, [(r, a), (r + .035, a), (r + .05, b), (r + .015, b)], 12, "iron", at)
     lathe(tub, [(.77, 1.18), (0, 1.22)], 12, "soil", at)
-    trunk = [at @ Vector((.08 * math.sin(z), .05 * z, 1.15 + z)) for z in np.linspace(0, 1.95, 9)]
+    trunk = palm_trunk(at)
     tube(plant, trunk, [(.17 - .004 * k + .02 * (k % 2)) * size for k in range(9)], 9, "bark")
-    for k in range(22):
-        palm_leaf(plant, trunk[-1], k * 2.39996 + dice.uniform(-.2, .2), 1.2 - 1.35 * (k / 22) ** .9 + dice.uniform(-.08, .08), dice.uniform(1.9, 2.35) * size, dice)
+    for leaf_ in palm_leaves(dice):
+        palm_leaf(plant, trunk[-1], *leaf_, dice)
     made += [tub.make(c, m), plant.make(c, m, weld=False)]
-    for i, (x, y, wide, deep, high, turn) in enumerate(((-15.6, 1.5, 1.9, 1.35, 1.3, 84), (-15.75, 3.9, 1.7, 1.4, 1.25, 96), (6.5, -1.5, 1.45, 1.15, 1.2, 8), (10.6, -1.45, 1.4, 1.2, 1.25, -6), (8.9, -1.3, .9, .8, .75, 20))):
+    for i, (x, y, wide, deep, high, turn) in enumerate(CRATES):
         made.append(crate(f"Crate {i + 1}", Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z"), wide, deep, high, dice).make(c, m, .01, weld=False))
-    standing = Matrix.Translation((-13.1, -4.3, .1)) @ Matrix.Rotation(math.radians(12), 4, "Z") @ Matrix.Rotation(math.radians(-9), 4, "X")
-    made.append(anchor(standing).make(c, m, .012))
+    made.append(anchor(ANCHOR).make(c, m, .012))
 
-    iron, at = Part("Bollard"), Matrix.Translation((5.0, -5.75, 0))
+    iron, at = Part("Bollard"), Matrix.Translation(BOLLARD)
     lathe(iron, [(0, 0), (.56, 0), (.56, .08), (.42, .14), (.36, .3), (.34, .8), (.46, .95), (.5, 1.08), (.46, 1.2), (.2, 1.28), (0, 1.29)], 20, "iron", at)
     rope = Part("Rope")
     turns = [at @ Vector(((.43 + .02 * math.sin(3 * a)) * math.cos(a), (.43 + .02 * math.cos(2 * a)) * math.sin(a), .16 + .085 * a / TAU)) for a in np.linspace(0, 4.5 * TAU, 120)]
@@ -564,12 +567,12 @@ def things(m):
                  (x + wide * .5, -1.1 - .03 * k, low), (x + wide, -1.08 - .03 * k, low * .5), (x + wide, -.93, -.02), (x + wide * .7, -.72, .07), (x * .5 + .1, -.44, .16)]
         tube(rope, [at @ q for q in curve(bends)], .045, 7, "rope")
     made += [iron.make(c, m), rope.make(c, m, weld=False)]
-    ring, at = Part("Mooring stone"), Matrix.Translation((-7.2, -5.95, 0))
+    ring, at = Part("Mooring stone"), Matrix.Translation(MOORING)
     ring.box(-.5, .5, -.42, .42, 0, .5, "paving", at=at)
     ring.box(-.4, .4, -.33, .33, .5, .6, "paving", at=at)
     tube(ring, [at @ Vector((.2 * math.cos(a), -.47, .28 + .2 * math.sin(a))) for a in np.linspace(0, TAU, 21)[:-1]], .035, 8, "iron", closed=True)
     made.append(ring.make(c, m, .02))
-    made.append(anchor_rope(c, m, standing))
+    made.append(anchor_rope(c, m, ANCHOR))
     return made
 
 
@@ -612,14 +615,31 @@ def curve(bends, steps=6):
     return [*out, p[-1]]
 
 
-def palm_leaf(out, start, turn, lift, long, dice):
-    """A curved stalk with narrow leaflets on both sides, folded along the middle."""
-    flat, n = Vector((math.cos(turn), math.sin(turn), 0)), 20
-    side, line, p, a = Vector((-flat.y, flat.x, 0)), [], Vector(start), lift
+def palm_trunk(at):
+    return [at @ Vector((.08 * math.sin(z), .05 * z, 1.15 + z)) for z in np.linspace(0, 1.95, 9)]
+
+
+def palm_leaves(dice):
+    """Which way each leaf grows, how steeply, and how long it is."""
+    for k in range(22):
+        yield k * 2.39996 + dice.uniform(-.2, .2), 1.2 - 1.35 * (k / 22) ** .9 + dice.uniform(-.08, .08), dice.uniform(1.9, 2.35) * PALM_SIZE
+
+
+def stalk(start, turn, lift, long, n=20):
+    """The curve of a palm leaf, and the direction to its side."""
+    flat = Vector((math.cos(turn), math.sin(turn), 0))
+    line, p, a = [], Vector(start), lift
     for _ in range(n + 1):
         line.append(p.copy())
         p = p + (flat * math.cos(a) + Vector((0, 0, math.sin(a)))) * long / n
         a -= (.055 + .03 * max(0, math.cos(a)))
+    return line, Vector((-flat.y, flat.x, 0))
+
+
+def palm_leaf(out, start, turn, lift, long, dice):
+    """A curved stalk with narrow leaflets on both sides, folded along the middle."""
+    n = 20
+    line, side = stalk(start, turn, lift, long, n)
     shade = dice.uniform(.65, 1.25)
     tube(out, line, [.028 * (1 - .8 * i / n) for i in range(n + 1)], 4, "leaves", shade * .8)
     for i in range(3, n + 1):

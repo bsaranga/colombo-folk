@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/loaders/HDRLoader.js';
+import { KTX2Loader } from 'three/loaders/KTX2Loader.js';
 
+const loader = new GLTFLoader();
 export function makeRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -10,6 +12,7 @@ export function makeRenderer(canvas) {
   renderer.toneMappingExposure = 1.3;
   renderer.shadowMap.enabled = true;
   renderer.info.autoReset = false;                         // count the shadow pass too
+  loader.setKTX2Loader(new KTX2Loader().setTranscoderPath('vendor/three/libs/basis/').detectSupport(renderer));      // for models with pictures of their own
   return renderer;
 }
 
@@ -91,13 +94,23 @@ export function material(name) {
   return shared.get(name);
 }
 
-const loader = new GLTFLoader();
+// A model that brings its own pictures, and perhaps a flag that waves, keeps them.
+function own(m) {
+  m.shadowSide = THREE.DoubleSide;
+  for (const t of new Set([m.map, m.normalMap, m.aoMap])) if (t && !t.userData.counted) {
+    t.anisotropy = 8;
+    t.userData.counted = memory.textures += t.mipmaps.reduce((bytes, level) => bytes + level.data.byteLength, 0);
+  }
+  return m;
+}
+
 export async function loadBuilding(file) {
-  const { scene: model } = await loader.loadAsync(file);
+  const { scene: model, animations } = await loader.loadAsync(file);
   const jobs = [];
+  model.animations = animations;
   model.traverse((o) => {
     if (!o.isMesh) return;
-    jobs.push(material(o.material.name).then((m) => {
+    jobs.push(Promise.resolve(o.material.map ? own(o.material) : material(o.material.name)).then((m) => {
       o.material = m;
       o.castShadow = !m.transparent;
       o.receiveShadow = true;
@@ -107,10 +120,13 @@ export async function loadBuilding(file) {
   return model;
 }
 
-// Every building the generator made; none before its first run.
+// Every building the generator made, none before its first run, and those made in Blender.
 export async function listBuildings() {
-  const answer = await fetch('models/generated/index.json'), { buildings } = answer.ok ? await answer.json() : { buildings: {} };
-  return Object.fromEntries(Object.entries(buildings).map(([name, b]) => [name, { ...b, file: (level) => `models/generated/${name}-${level}.glb`, levels: { near: 0, far: 90 }, views: viewsOf(b) }]));
+  const all = await Promise.all(['models/generated', 'models'].map(async (folder) => {
+    const answer = await fetch(`${folder}/index.json`), { buildings } = answer.ok ? await answer.json() : { buildings: {} };
+    return Object.entries(buildings).map(([name, b]) => [name, { levels: { near: 0, far: 90 }, ...b, file: (level) => `${folder}/${name}-${level}.glb`, views: viewsOf(b) }]);
+  }));
+  return Object.fromEntries(all.flat());
 }
 
 // Cameras for a building of any size. As in Blender: x right, y into the picture, z up, from the plot's middle.
@@ -122,6 +138,7 @@ function viewsOf({ plot: [w, d], top }) {
     entrance: { from: [-w * .06 - 2, front - 9, 1.8], to: [w * .02, front, 3.4], lens: 28 },
     above: allOf([.7, -1, 1.1], w, d, top),
     behind: allOf([.7, 1, .5], w, d, top),
+    city: { from: [-278, -278, 308 + top / 2], to: [0, 0, top / 2], lens: 57.1 },            // as close as the city gets: 500 m away, 38 degrees down
   };
 }
 

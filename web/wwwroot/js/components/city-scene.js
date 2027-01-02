@@ -3,7 +3,8 @@
    about ownership or rules; tapping a place follows its link.
 
    The city comes in squares. Far away a building is a bare shape in its own colours; near the camera
-   the same one has windows, doors and columns. ../city/ground.js draws the land, ../city/plants.js what grows on it.
+   the same one has windows, doors and columns. ../city/ground.js draws the land, ../city/plants.js what grows on it,
+   and ../city/copies.js the buildings that stand in several places.
 
    start="east north width"      what to show first, in metres
    stats                         say the zoom, the angle of the camera and how fast it draws, for development
@@ -18,12 +19,13 @@ import * as THREE from "three";
 import { OrbitControls } from "../three/controls/OrbitControls.js";
 import { GLTFLoader } from "../three/loaders/GLTFLoader.js";
 import { HDRLoader } from "../three/loaders/HDRLoader.js";
+import { Copies } from "../city/copies.js";
 import { Land } from "../city/ground.js";
 import { Plants } from "../city/plants.js";
 
 const SUN = new THREE.Vector3(-.42, .52, .8).normalize();   // from the south-west, as in the photograph of the sky
 const HAZE = 0xcfd8d8, OUTSIDE = 0x000000;                   // thin haze over distant land; nothing at all beyond the edge of the region, nor above it
-const NEAREST = 500, FARTHEST = 2200;                         // zoomed all the way in and out: metres from the camera to the middle of the view
+const NEAREST = 200, FARTHEST = 2200;                         // zoomed all the way in and out: metres from the camera to the middle of the view
 const FLATTEST = 10, STEEPEST = 50;                          // degrees that the camera looks down: 0 is along the horizon, 90 straight down
 const VIEW = 6000;                                           // ground further from the camera than this does not count as on screen, when it looks along the horizon
 const REACH = 2600;                                          // trees and the bare shapes of buildings are loaded this far from the middle of the view
@@ -32,14 +34,14 @@ const AGAIN = 5000;                                          // milliseconds bef
 const ABOVE = 3;                                             // metres that the camera stays above the ground
 const DETAIL = 720, FORGET = 1500;                           // metres from the camera to where buildings get their windows, and to where those are let go again
 const CLOSE = 4, CLOSEST = NEAREST * 1.1;                    // a landmark shows its details from this many times its size, or metres, away
-const CALM = 1000 / 30;                                      // milliseconds between two pictures when only the water moves
+const CALM = 1000 / 30;                                      // milliseconds between two pictures when only the water and the flags move
 const STILL = matchMedia("(prefers-reduced-motion: reduce)");
 const models = new GLTFLoader(), pictures = new THREE.TextureLoader();
 const MASSES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, shadowSide: THREE.DoubleSide });
 
 export class CityScene extends HTMLElement {
   #about; #renderer; #camera; #controls; #scene; #sun; #resized; #listening; #flight; #signs = [];
-  #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
+  #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #copies; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
   #grids = new Map(); #frames = 0; #since = 0; #last = 0; #drawn = 0; #load = {}; #home = 1; #view = "";
   stats = {};
 
@@ -80,6 +82,8 @@ export class CityScene extends HTMLElement {
       this.#scene.add(spot);
       return { ...l, spot, reach: Math.max(CLOSEST, l.radius * CLOSE), levels: {} };
     });
+    this.#copies = new Copies(this.#about.models, this.#renderer, () => this.#changed = true);
+    this.#scene.add(this.#copies.group);
     this.#signs = [...this.querySelectorAll("a[data-at]")].map((link) => {
       const [east, north, top, radius] = link.dataset.at.split(" ").map(Number);
       return { link, east, north, top, radius, at: new THREE.Vector3(east, top + 6, -north) };
@@ -225,7 +229,7 @@ export class CityScene extends HTMLElement {
   #placeAt(x, y) {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(x, y), this.#camera);
-    const [hit] = ray.intersectObjects([this.#buildings, ...this.#landmarks.map((l) => l.spot)]);
+    const [hit] = ray.intersectObjects([this.#buildings, this.#copies.group, ...this.#landmarks.map((l) => l.spot)]);
     if (!hit) return null;
     const far = (s) => Math.hypot(hit.point.x - s.east, hit.point.z + s.north);
     return this.#signs.filter((s) => far(s) < s.radius).sort((a, b) => far(a) - far(b))[0];
@@ -234,8 +238,8 @@ export class CityScene extends HTMLElement {
   // --- drawing ------------------------------------------------------------------------------
   #frame(now) {
     if (this.#flight) this.#fly();
-    if (!this.#controls.update() && !this.#changed) {                            // nothing moved, except perhaps the water
-      if (!STILL.matches && this.#land?.flows(this.#camera)) {
+    if (!this.#controls.update() && !this.#changed) {                            // nothing moved, except perhaps the water and the flags
+      if (!STILL.matches && (this.#land?.flows(this.#camera) || this.#copies.waving)) {
         if (now - this.#drawn < CALM - 4) return;
         this.#draw(now, false);
         this.#count(now);
@@ -252,6 +256,7 @@ export class CityScene extends HTMLElement {
     this.#loadSquares();
     this.#plants?.update(this.#camera.position, this.#camera.getWorldDirection(new THREE.Vector3()));
     this.#showLandmarks();
+    this.#copies.update(this.#camera);
     const { target } = this.#controls, reach = THREE.MathUtils.clamp(this.#camera.position.distanceTo(target) * 1.1, 80, 1500);
     Object.assign(this.#sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: reach * 4 });
     this.#sun.shadow.camera.updateProjectionMatrix();
@@ -264,10 +269,13 @@ export class CityScene extends HTMLElement {
     this.#count(now);
   }
 
-  /* Shadows only change when something other than the water has moved. */
+  /* Shadows only change when something other than the water and the flags has moved. */
   #draw(now, shadows) {
     this.#drawn = now;
-    if (!STILL.matches) this.#land?.flow(now / 1000);
+    if (!STILL.matches) {
+      this.#land?.flow(now / 1000);
+      this.#copies.wave(now / 1000);
+    }
     this.#renderer.shadowMap.autoUpdate = shadows;
     this.#renderer.info.reset();
     this.#renderer.render(this.#scene, this.#camera);
@@ -286,7 +294,7 @@ export class CityScene extends HTMLElement {
     this.dispatchEvent(new CustomEvent("city:view", { detail: { east: target.x, north: -target.z, heading: this.#heading, camera: [position.x, -position.z], ground } }));
   }
 
-  /* The speed is measured twice a second, and when a movement ends. It is 30 at most while only the water moves. Zoom and angle are told at once. */
+  /* The speed is measured twice a second, and when a movement ends. It is 30 at most while only the water and the flags move. Zoom and angle are told at once. */
   #count(now) {
     this.#frames++;
     this.#last = now;

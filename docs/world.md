@@ -57,9 +57,9 @@ change:
 
 Buildings of our own, from design sheets. They stand for nothing in the real city.
 
-| Building | District | Where it is now |
+| Building | District | Where it stands |
 |---|---|---|
-| Harbour Office | Port District | Modelled in full detail ([3d-experiments/blender](../3d-experiments/blender/README.md)). Not in the city yet: it needs a plot and lighter versions |
+| Harbour Office | Port District | On eight plots along the water, from the old harbour to the river mouth. `data/placed.json` has the list ([density.md](density.md#a-model-on-several-plots)), and [3d-experiments/blender](../3d-experiments/blender/README.md) the model |
 
 ## Next
 

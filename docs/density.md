@@ -37,17 +37,31 @@ For every plot, `scripts/seeds.py`:
 4. **Puts a building on it** that fits, with its front on the street. On a corner it gets two fronts. Villas stand back
    in a garden, and a row of shops shares its walls.
 
-- Plots that are kept open stay empty. So does the ground of landmarks and station roofs.
+- Plots that are kept open stay empty. So does the ground of landmarks, station roofs and the models below.
 - The dice depend only on the parcel. The same settings give the same city, and making a hotspot stronger adds
   buildings without changing those that were there.
 - Streets, grass and trees follow: a stronger hotspot turns dirt tracks into cobbled streets ([terrain.md](terrain.md)).
 - The mix is in `data/blocks.json`. Change a weight there to get, say, more villas in Cinnamon Enclave.
+
+## A model on several plots
+
+`data/placed.json` puts a building of ours, such as the [Harbour Office](../3d-experiments/blender/README.md#for-the-game), on any number of plots:
+
+```json
+{ "harbour-office": ["1129w-1180n", "180w-1616n"] }
+```
+
+- **The plot's name** is the one the studio shows when you tap it. It may not be one that is kept open.
+- **The spot is found for you:** with its front along a street, looking at the water, the nearer the better.
+- **The ground is made level** there, and houses and trees keep off it. The rest of the plot is built on as before.
+- If it does not fit, `generate-city.py` stops and says so.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `data/hotspots.json` | the hotspots: `at` is latitude and longitude, `peak` is from 0 to 1. Made when the first one is saved. Commit this |
+| `data/placed.json` | which plots get a model of ours |
 | `data/blocks.json` | the kinds of blocks: which districts have them, their parcel size and their buildings |
 | `web/Studio/Hotspots.cs` | the distribution, and how hotspots add up |
 | `scripts/seeds.py` | the steps above. `scripts/test_city.py` checks them on the whole map |

@@ -101,6 +101,7 @@ scripts/              the offline map pipeline (Python)
 data/landmarks.json   names and texts of landmarks, by OpenStreetMap id
 data/districts.json   the districts, as decided in the studio
 data/hotspots.json    where the first buildings gather, also from the studio
+data/placed.json      which plots get a building of our own, such as the Harbour Office
 data/suburbs.json     names of suburbs, and what they are known for
 data/region/          boundary, clipped extract, extracted layers
 data/osm/             country extract

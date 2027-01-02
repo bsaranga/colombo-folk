@@ -2,7 +2,7 @@
 """Build the 3D city: its first buildings on their parcels, the landmarks, and the ground.
 
 in:   web/Data/land.json (see generate-land.py), data/hotspots.json, data/blocks.json, data/districts.json,
-      data/region/ (see extract-features.py and extract-relief.py), data/landmarks.json,
+      data/placed.json (which plots get a model of 3d-experiments/viewer/models), data/region/ (see extract-features.py and extract-relief.py), data/landmarks.json,
       3d-experiments/generator, 3d-experiments/landmarks and the pictures in 3d-experiments/viewer/library
 out:  web/wwwroot/city/tiles/<column>-<row>.glb     buildings with their windows, in squares of TILE metres
       web/wwwroot/city/masses/<column>-<row>.glb    the same as bare walls and roofs, in squares of BLOCK metres
@@ -13,6 +13,7 @@ out:  web/wwwroot/city/tiles/<column>-<row>.glb     buildings with their windows
       web/wwwroot/city/heights.bin                  the lie of the land, and which cells of it lie inside the region
       web/wwwroot/city/ground/edge.glb              the cells that the edge of the region cuts through
       web/wwwroot/city/landmarks/<name>-<level>.glb   the landmarks, "near" and "far"
+      web/wwwroot/city/models/<name>-<level>.glb    the models that stand in several places
       web/wwwroot/city/library/                     the pictures these need
       web/Data/city.json                            what there is, for the server
 
@@ -46,7 +47,8 @@ ROOT = Path(__file__).resolve().parent.parent
 GENERATOR = ROOT / "3d-experiments" / "generator"
 LIBRARY = ROOT / "3d-experiments" / "viewer" / "library"
 OUT, INDEX = ROOT / "web" / "wwwroot" / "city", ROOT / "web" / "Data" / "city.json"
-LAND, DISTRICTS = ROOT / "web" / "Data" / "land.json", ROOT / "data" / "districts.json"
+LAND, DISTRICTS, PLACED = ROOT / "web" / "Data" / "land.json", ROOT / "data" / "districts.json", ROOT / "data" / "placed.json"
+MODELS = ROOT / "3d-experiments" / "viewer" / "models"
 sys.path[:0] = [str(GENERATOR), str(GENERATOR.parent / "landmarks"), str(ROOT / "scripts")]
 
 from geo_transform import wgs84_to_utm44  # noqa: E402
@@ -58,7 +60,8 @@ import terrain  # noqa: E402
 
 TILE, BLOCK = 250, 1000
 MAIN = ("trunk", "primary", "secondary")
-ROOM = 4                   # metres that stay free around a landmark
+ROOM = 4                   # metres that stay free around a landmark or a model
+KERB = .2                  # metres that the paving of a model lies above the ground
 SHADE = .8                 # of bare walls: what windows and eaves take off their brightness
 DETAIL = {"tolerance": .3, "smallest": 4, "detail": 2,
           "roads": {"trunk", "primary", "secondary", "tertiary", "local", "construction", "service", "foot"}}
@@ -190,6 +193,22 @@ def read_land():
     return [p for p in json.loads(LAND.read_text())["plots"] if p["id"] not in chosen or chosen[p["id"]]]
 
 
+def place_models(plots, water, taken):
+    """[(model, its middle, the compass direction of its front, the ground it takes)], on the plots that data/placed.json gives it."""
+    about, plots, out = json.loads((MODELS / "index.json").read_text())["buildings"], {p["id"]: p for p in plots}, []
+    shapely.prepare(water)
+    for model, names in json.loads(PLACED.read_text()).items():
+        for name in names:
+            if name not in plots:
+                raise SystemExit(f"{PLACED.name} puts {model} on {name}, which is not a plot that may be built on.")
+            found = seeds.site(plots[name], about[model]["plot"], water, shapely.STRtree(taken + [m[3] for m in out]))
+            if not found:
+                raise SystemExit(f"{PLACED.name}: {model} does not fit on {name}.")
+            ground, middle, faces = found
+            out.append((model, middle, faces, ground))
+    return out
+
+
 def seed(job):
     plots, town = job
     return [s for plot in plots for s in seeds.seed_plot(plot, town)]
@@ -222,6 +241,8 @@ def plan_city(maps, within=None, pool=None):
             own = seeds.Seed(b["slug"], shapes[b["slug"]], (0, -1), {"type": "grand", "height": {"floors": max(1, min(6, round(b.get("height", 14) / 4.5)))}})
             fixed.append(seeds.recipe_of(own, [], to_utm))
             taken.append(own.shape)
+    models = place_models(plots, shapely.union_all([surface.sea, surface.inland, surface.river]), list(shapely.buffer(taken, ROOM)))
+    taken += [m[3] for m in models]
     tracks = [line for lines in surface.rail.values() for line in lines]
     bands = [band for groups in drawing.roads.values() for (_, group, width, _), lines in groups if group not in ("foot", "construction")
              for band in shapely.buffer(lines.tree.geometries, width / 2, cap_style="flat")]
@@ -246,7 +267,7 @@ def plan_city(maps, within=None, pool=None):
         recipes.append(seeds.recipe_of(s, [o.shape for o in beside if o.floors >= s.floors - 1], to_utm))        # above a much lower neighbour, a wall has windows
     spots = [ground(r["place"]["lat"], r["place"]["lon"]) for r in recipes]
     walls = [Polygon(np.array(r["plan"]["outline"]) + spot) for r, spot in zip(recipes, spots)]
-    return City(region, list(zip(recipes, spots)), walls, marks, yards, drawing, surface)
+    return City(region, list(zip(recipes, spots)), walls, marks, models, yards, drawing, surface)
 
 
 @dataclass
@@ -255,6 +276,7 @@ class City:
     recipes: list              # [(recipe for the generator, where its middle is)]
     walls: list                # the ground each of them takes
     marks: list                # the landmarks, see plan_landmarks
+    models: list               # what stands in several places, see place_models
     yards: object              # land that is built on
     drawing: object            # streets, water and greens with all their detail
     surface: object            # the Ground it was drawn from
@@ -417,11 +439,11 @@ def main():
     started, maps = time.time(), importlib.import_module("generate-map")
     with ProcessPoolExecutor(6) as pool:
         city = plan_city(maps, within, pool)
-        region, marks = city.region, city.marks
+        region, marks, placed = city.region, city.marks, city.models
         west, south = (math.floor(v / BLOCK) * BLOCK for v in region.bounds[:2])
         middle = lambda c, r, size: (west + (c + .5) * size, south + (r + .5) * size)
         plots = [(Polygon(p["outline"][0], p["outline"][1:]), p["district"]) for p in read_land()]
-        land = terrain.Terrain(city.surface, region, city.walls, [m[4] for m in marks], plots)
+        land = terrain.Terrain(city.surface, region, city.walls, [m[4] for m in marks] + [m[3] for m in placed], plots)
         tiles = defaultdict(list)
         for (recipe, (e, n)), wall in zip(city.recipes, city.walls):
             front = recipe["plan"]["front"]
@@ -449,6 +471,13 @@ def main():
             whole = pool.submit(make_whole, None)
             ground = list(pool.map(make_ground, [(f"{c}-{r}", west + c * BLOCK, south + r * BLOCK) for c, r in touched]))
             whole.result()
+    (OUT / "models").mkdir()
+    about, standing = json.loads((MODELS / "index.json").read_text())["buildings"], defaultdict(list)
+    for (model, (e, n), faces, _), up in zip(placed, land.levels[len(marks):]):
+        standing[model].append({"east": round(e, 1), "north": round(n, 1), "up": round(up + KERB, 2), "faces": round(faces, 1)})
+    for model in standing:
+        for level in about[model]["levels"]:
+            shutil.copy(MODELS / f"{model}-{level}.glb", OUT / "models")
     inside, rim = land_edge(land)
     (OUT / "heights.bin").write_bytes(np.round(land.height.values * 100).astype("<i2").tobytes() + np.packbits(inside.ravel(), bitorder="little").tobytes())
     (OUT / "ground" / "edge.glb").write_bytes(rim.glb("edge", {}, pictures=False))
@@ -465,18 +494,20 @@ def main():
     for *_, materials in ground:
         used.update(materials)
     tall = {name: round(top, 1) for name, _, _, top in models}
-    INDEX.write_text(json.dumps({"tile": TILE, "block": BLOCK, "west": west, "south": south, "edge": edge, "buildings": len(city.recipes) + len(marks), "tiles": [name for name, *_ in done],
+    INDEX.write_text(json.dumps({"tile": TILE, "block": BLOCK, "west": west, "south": south, "edge": edge, "buildings": len(city.recipes) + len(marks) + len(placed), "tiles": [name for name, *_ in done],
                                  "masses": [f"{c}-{r}" for c, r in sorted(blocks)], "ground": having("ground"), "water": having("water"), "things": having("things"), "trees": having("trees"), "under": having("under"),
                                  "heights": {"step": terrain.STEP, "count": len(land.height.values)},
                                  "layers": json.loads((LIBRARY / "materials.json").read_text())["ground"]["sizes"], "plants": json.loads((LIBRARY / "plants.json").read_text()),
                                  "landmarks": [{"name": slug, "href": href, "east": round(e, 1), "north": round(n, 1), "up": round(up, 2), "faces": landmark.LANDMARKS[slug]["faces"], "top": tall[slug + "-near"],
                                                 "radius": round(max(math.hypot(*p) for p in plot), 1)} for (slug, (e, n), plot, href, _), up in zip(marks, land.levels)],
+                                 "models": [{"name": model, "levels": about[model]["levels"], "at": at} for model, at in standing.items()],
                                  "materials": copy_pictures(used)}, indent=1) + "\n")
     weight = lambda counts, sizes: f"{sum(counts):,} triangles, {sum(sizes) / 1e6:.1f} MB"
     models = [(sum(m[1].values()), m[2]) for m in models]
     print(f"{len(city.recipes)} buildings: {', '.join(f'{n} {kind}' for kind, n in Counter(r['type'] for r, _ in city.recipes).most_common())}")
     print(f"near, {len(done)} squares: {weight([sum(d[1].values()) for d in done], [d[2] for d in done])}; far, {len(masses)} squares: {weight(*zip(*masses))}")
     print(f"{len(marks)} landmarks: near {weight(*zip(*models[::2]))}; far {weight(*zip(*models[1::2]))}")
+    print(f"models: {', '.join(f'{len(at)} {model}' for model, at in standing.items())}")
     grown = [sum(g[2][i] for g in ground) for i in (0, 1)]
     print(f"ground: {len(ground)} squares, {grown[0]:,} trees, {grown[1]:,} smaller plants, {sum(g[3] for g in ground) / 1e6:.1f} MB; up to {land.height.values.max():.0f} m high")
     print(f"pictures: {sum(f.stat().st_size for f in (OUT / 'library').iterdir()) / 1e6:.1f} MB; {time.time() - started:.0f} s")

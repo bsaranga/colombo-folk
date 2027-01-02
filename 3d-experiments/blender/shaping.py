@@ -298,14 +298,15 @@ def leaf(part, at, u0, u1, z0, z1, v, kind="green", rail=.075, shade=1.0, dice=N
 
 
 def shutters(part, at, middle, low, spring, half, v, dice):
-    """Old green shutters under a round head with louvres of its own. Each wing is shut, ajar, open or gone, and has lost some slats. Behind them it is dark."""
+    """Old green shutters under a round head with louvres of its own. Each wing is shut, ajar, open or gone, and has lost some slats. Behind them it is dark.
+    Returns where the wings hang: [(matrix, which way and how wide, how high, how far open in degrees)]"""
     arc_band(part, at, middle, spring, half - .08, half, v - .05, v + .08, "green", 14, legs=low)
     part.box(middle - half, middle + half, v - .05, v + .06, spring - .05, spring + .05, "green", at=at)
     part.box(middle - .04, middle + .04, v - .045, v + .05, spring, spring + half - .05, "green", at=at)
     deep = v + .28                                            # inside the thickness of the wall
     half_disc(part, at, middle, spring, half, deep, "dark")
     part.face([at(middle - half, deep, low), at(middle + half, deep, low), at(middle + half, deep, spring), at(middle - half, deep, spring)], "dark")
-    wear, wide, high = dice.choice((.03, .06, .12, .22)), half - .09, spring - .06 - low - .02
+    wear, wide, high, wings = dice.choice((.03, .06, .12, .22)), half - .09, spring - .06 - low - .02, []
     for s in (-1, 1):
         def reach(z, s=s):
             r = math.sqrt(max((half - .04) ** 2 - (z - spring) ** 2, 0))      # into the frame, which hides the ends
@@ -317,7 +318,10 @@ def shutters(part, at, middle, low, spring, half, v, dice):
         drop = dice.uniform(1, 2.4) if turn > 60 and dice.random() < .4 else 0       # off its upper hinge
         wing = Part("wing")
         leaf(wing, lambda u, y, z: (u, y, z), *sorted((0, -s * wide)), 0, high, .05, shade=dice.uniform(.82, 1.08), dice=dice, wear=wear)
-        part.stamp(wing, at.matrix(middle + s * (half - .08), v - .05, low + .02) @ Matrix.Rotation(math.radians(s * turn), 4, "Z") @ Matrix.Rotation(math.radians(-s * drop), 4, "Y"))
+        hung = at.matrix(middle + s * (half - .08), v - .05, low + .02) @ Matrix.Rotation(math.radians(s * turn), 4, "Z") @ Matrix.Rotation(math.radians(-s * drop), 4, "Y")
+        part.stamp(wing, hung)
+        wings.append((hung, -s * wide, high, turn))
+    return wings
 
 
 def glazed(part, at, middle, low, spring, half, v, kind="green", panel=.8, bars=3, shade=1.0):

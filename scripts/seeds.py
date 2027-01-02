@@ -233,6 +233,36 @@ def recipe_of(seed, touching, to_utm):
     return merge({"schemaVersion": 1, "name": seed.name, "seed": zlib.crc32(seed.name.encode()) % 100000, "plan": plan, "place": spot}, seed.recipe)
 
 
+# --- models --------------------------------------------------------------------------------------
+AHEAD = 400                                               # metres that a model looks out for the water
+
+
+def site(plot, size, water, taken):
+    """Where a model stands on this plot: (the ground it takes, its middle, the compass direction of its front), or None
+    if there is no room. Its front lies along a street, and looks at the water, the nearer the better.
+    size: how wide and how deep it is. water: one shape. taken: a tree of ground that is not free."""
+    shape, (wide, deep), best = Polygon(plot["outline"][0], plot["outline"][1:]), size, None
+    for (ax, ay), (bx, by) in (side for front in plot["fronts"] for side in zip(front[:-1], front[1:])):
+        long = math.hypot(bx - ax, by - ay)
+        if long < wide * .6:
+            continue
+        x, y = (bx - ax) / long, (by - ay) / long
+        if not shape.buffer(.1).contains(Point((ax + bx) / 2 - y, (ay + by) / 2 + x)):
+            x, y, ax, ay = -x, -y, bx, by                 # the land is on the left
+        steps = max(1, round((long - wide * .6) / 5))
+        for along in (wide * .3 + (long - wide * .6) * i / steps for i in range(steps + 1)):
+            fx, fy = ax + x * along + y * -.3, ay + y * along + x * .3                                       # the middle of its front
+            e, n = fx - y * deep / 2, fy + x * deep / 2
+            ground = Polygon([(e + x * u - y * v, n + y * u + x * v) for u, v in ((-wide / 2, -deep / 2), (wide / 2, -deep / 2), (wide / 2, deep / 2), (-wide / 2, deep / 2))])
+            if ground.difference(shape).area > .5 or len(taken.query(ground, "intersects")):
+                continue
+            ahead = LineString([(fx, fy), (fx + y * AHEAD, fy - x * AHEAD)]).intersection(water)
+            score = (AHEAD if ahead.is_empty else ahead.distance(Point(fx, fy))) + ground.distance(water) / 2 + abs(along - long / 2) / 20
+            if best is None or score < best[0]:
+                best = score, ground, (e, n), math.degrees(math.atan2(y, -x)) % 360
+    return best and best[1:]
+
+
 # --- platform roofs ------------------------------------------------------------------------------
 def platform_roofs(found, rails, roads):
     """The roofs at stations: the only buildings that are still where today's map has them, because the tracks are.

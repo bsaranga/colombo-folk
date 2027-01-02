@@ -31,6 +31,8 @@ class City(unittest.TestCase):
         cls.rails = shapely.STRtree([line.buffer(1.3) for lines in made.surface.rail.values() for line in lines])
         cls.stands = [(r["name"], r["type"], shape) for (r, _), shape in zip(made.recipes, made.walls)]
         cls.stands += [(slug, "landmark", area) for slug, _, _, _, area in cls.marks]
+        cls.models = made.models
+        cls.stands += [(model, "model", area) for model, _, _, area in cls.models]
         cls.grown = [(r, shape) for (r, _), shape in zip(made.recipes, made.walls) if r["plan"]["source"].startswith("parcel:") and "-" in r["name"] and r["type"] != "canopy" and r["name"][0].isdigit()]
         cls.plots = {p["id"]: p for p in json.loads(city.LAND.read_text())["plots"]}
         cls.plot_of = lambda self, recipe: self.plots[recipe["name"].rsplit("-", 1)[0]]
@@ -67,6 +69,17 @@ class City(unittest.TestCase):
                 astray.append(recipe["name"])
         self.assertEqual(off, [])
         self.assertLess(len(astray), .005 * len(self.grown), astray)            # at the tip of a wedge, the street may be just beside it
+
+    def test_every_model_stands_on_its_plot_and_looks_at_a_street(self):
+        names = [(model, name) for model, plots in json.loads(city.PLACED.read_text()).items() for name in plots]
+        self.assertEqual([m[0] for m in self.models], [model for model, _ in names])
+        for (model, name), (_, middle, faces, ground) in zip(names, self.models):
+            plot, turn = self.plots[name], math.radians(faces)
+            with self.subTest(model, plot=name):
+                self.assertLess(ground.difference(Polygon(plot["outline"][0], plot["outline"][1:])).area, 1)
+                self.assertTrue(ground.centroid.distance(Point(middle)) < .1)
+                ahead = LineString([middle, np.add(middle, [math.sin(turn) * 14, math.cos(turn) * 14])])
+                self.assertLess(ahead.distance(shapely.MultiLineString([LineString(f) for f in plot["fronts"]])), .1)
 
     def test_land_that_is_kept_open_stays_open(self):
         open_plots = [name for name, size in json.loads(city.DISTRICTS.read_text())["plots"].items() if size is None]
@@ -155,6 +168,17 @@ class Rules(unittest.TestCase):
         (corner,) = [s for s in seeds.seed_plot(self.plot(), self.town()) if s.shape.distance(Point(0, 0)) < 1]
         plan = seeds.recipe_of(corner, [], lambda s: shapely.affinity.translate(s, 373623, 766037))["plan"]
         self.assertEqual(len(plan["front"]), 2)
+
+    def test_a_model_looks_at_the_water_and_keeps_off_taken_ground(self):
+        """Streets to the south and west; the water is in the west, and then across the southern street."""
+        for water, faces in ((box(-60, -500, -20, 500), 270), (box(-500, -60, 500, -20), 180)):
+            ground, middle, looks = seeds.site(self.plot(), (30, 20), water, shapely.STRtree([]))
+            self.assertAlmostEqual(looks, faces, 3)
+            self.assertAlmostEqual(ground.area, 600, 3)
+            self.assertLess(ground.difference(box(0, 0, 120, 60)).area, .5)
+            other, *_ = seeds.site(self.plot(), (30, 20), water, shapely.STRtree([ground]))
+            self.assertTrue(other.disjoint(ground))
+        self.assertIsNone(seeds.site(self.plot(), (70, 70), water, shapely.STRtree([])))
 
     def test_a_villa_stands_in_its_garden(self):
         kind = {"parcel": {"front": 40, "depth": 50}, "likes": {}, "buildings": [{"weight": 1, "stands": "garden", "wide": [14, 20], "deep": [11, 15], "recipe": {"type": "bungalow"}}]}

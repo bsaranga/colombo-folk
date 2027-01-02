@@ -86,6 +86,8 @@ buildings are scenery, and nothing changes while you look.
   | Buildings with windows and doors | 250 m | near the camera, in place of the bare ones; let go of when it leaves |
 
   A landmark has a simple model, and a detailed one that is fetched when the camera comes close.
+  A building that stands on several plots ([density.md](density.md#a-model-on-several-plots)) has three, each fetched once. `city/copies.js` draws
+  all copies together, each flag waving at its own moment.
 - **No build step.** three.js is served from our own files, like htmx, and loaded as plain
   modules.
 
@@ -98,7 +100,7 @@ web/City/        what the page of the 3D city needs
 web/Studio/      districts, plots and parcels (land.md), hotspots (density.md); development only
 web/Rendering/   Liquid templates to HTML, colour schemes, file addresses
 web/Views/       templates
-web/wwwroot/js/  main.js, components/ (web components), city/ (land and plants of the 3D city), three/ (r188), htmx 4.0.2, and studio/ for its flat map
+web/wwwroot/js/  main.js, components/ (web components), city/ (land, plants and repeated buildings of the 3D city), three/ (r188), htmx 4.0.2, and studio/ for its flat map
 ```
 
 - **View models decide, templates display.** Links and wording come from C#.

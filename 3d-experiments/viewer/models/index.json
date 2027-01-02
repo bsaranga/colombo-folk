@@ -1,0 +1,22 @@
+{
+ "buildings": {
+  "harbour-office": {
+   "about": "Port District: the office of the harbour master",
+   "levels": {
+    "near": 0,
+    "mid": 700,
+    "far": 1400
+   },
+   "plot": [
+    34.7,
+    21.5
+   ],
+   "top": 22.2,
+   "triangles": {
+    "near": 3471,
+    "mid": 1597,
+    "far": 373
+   }
+  }
+ }
+}
