@@ -6,7 +6,7 @@
    the same one has windows, doors and columns. ../city/ground.js draws the land, ../city/plants.js what grows on it.
 
    start="east north width"      what to show first, in metres
-   stats                         say how fast it draws, for development
+   stats                         say the zoom, the angle of the camera and how fast it draws, for development
    select(href)                  flies to a place; <map-focus> calls it
    look(east, north, distance, { up, turn })   puts the camera somewhere, angles in degrees
 
@@ -20,19 +20,21 @@ import { Plants } from "../city/plants.js";
 
 const SUN = new THREE.Vector3(-.42, .52, .8).normalize();   // from the south-west, as in the photograph of the sky
 const HAZE = 0xcfd8d8, OUTSIDE = 0x000000;                   // thin haze over distant land; nothing at all beyond the edge of the region, nor above it
+const NEAREST = 500, FARTHEST = 2200;                         // zoomed all the way in and out: metres from the camera to the middle of the view
+const FLATTEST = 10, STEEPEST = 50;                          // degrees that the camera looks down: 0 is along the horizon, 90 straight down
 const REACH = 2600;                                          // trees and the bare shapes of buildings are loaded this far from the middle of the view
 const SHARP = [1900, 2900], BUSHES = [650, 1100];            // metres from the camera to where a square shows its streets in detail, or its undergrowth, and to where that is let go again
 const AGAIN = 5000;                                          // milliseconds before a file that did not come is asked for again
 const ABOVE = 3;                                             // metres that the camera stays above the ground
 const DETAIL = 720, FORGET = 1500;                           // metres from the camera to where buildings get their windows, and to where those are let go again
-const CLOSE = 4, CLOSEST = 240;                              // a landmark shows its details from this many times its size, or metres, away
+const CLOSE = 4, CLOSEST = NEAREST * 1.1;                    // a landmark shows its details from this many times its size, or metres, away
 const models = new GLTFLoader(), pictures = new THREE.TextureLoader();
 const MASSES = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, shadowSide: THREE.DoubleSide });
 
 export class CityScene extends HTMLElement {
   #about; #renderer; #camera; #controls; #scene; #sun; #resized; #listening; #flight; #signs = [];
   #squares = { ground: new Map(), things: new Map(), trees: new Map(), under: new Map(), masses: new Map(), tiles: new Map() }; #buildings = new THREE.Group(); #land; #plants; #level = 0; #landmarks = []; #materials = new Map(); #changed = true;
-  #grids = new Map(); #frames = 0; #since = 0;
+  #grids = new Map(); #frames = 0; #since = 0; #home = 1; #view = "";
   stats = {};
 
   connectedCallback() {
@@ -59,10 +61,11 @@ export class CityScene extends HTMLElement {
 
     this.#camera = new THREE.PerspectiveCamera(35, 1, 2, 9000);
     this.#controls = new OrbitControls(this.#camera, canvas);
-    Object.assign(this.#controls, { screenSpacePanning: false, minDistance: 25, maxDistance: 3500, maxPolarAngle: 1.5, enableDamping: true });
+    Object.assign(this.#controls, { screenSpacePanning: false, minDistance: NEAREST, maxDistance: FARTHEST, minPolarAngle: THREE.MathUtils.degToRad(90 - STEEPEST), maxPolarAngle: THREE.MathUtils.degToRad(90 - FLATTEST), enableDamping: true });
     this.#controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
     this.#controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
     this.#controls.addEventListener("start", () => this.#flight = null);
+    this.#controls.addEventListener("change", () => this.#changed = true);         // the wheel moves the camera between two frames
 
     this.#landmarks = this.#about.landmarks.map((l) => {
       const spot = new THREE.Group();
@@ -106,7 +109,7 @@ export class CityScene extends HTMLElement {
   goHome() {
     const [east, north, width] = this.getAttribute("start").split(" ").map(Number);
     this.#flight = null;
-    this.look(east, north, width * 1.1);
+    this.look(east, north, this.#home = width * 1.1);
   }
 
   look(east, north, distance, { up = 38, turn = 45 } = {}) {
@@ -124,13 +127,12 @@ export class CityScene extends HTMLElement {
     if (!place) return;
     place.link.setAttribute("aria-current", "page");
     const to = new THREE.Vector3(place.east, this.#height(place.east, place.north) + place.top * .4, -place.north), from = this.#camera.position.clone().sub(this.#controls.target);
-    this.#flight = { to, away: from.setLength(Math.max(220, place.top * 3.2, place.radius * 4)).add(to) };
+    this.#flight = { to, away: from.setLength(THREE.MathUtils.clamp(Math.max(place.top * 3.2, place.radius * 4), NEAREST, FARTHEST)).add(to) };
   }
 
   #zoom(factor) {
     const to = this.#controls.target.clone(), from = this.#camera.position.clone().sub(to);
-    const { minDistance, maxDistance } = this.#controls;
-    this.#flight = { to, away: from.setLength(THREE.MathUtils.clamp(from.length() / factor, minDistance, maxDistance)).add(to) };
+    this.#flight = { to, away: from.setLength(THREE.MathUtils.clamp(from.length() / factor, NEAREST, FARTHEST)).add(to) };
   }
 
   #fly() {
@@ -223,14 +225,23 @@ export class CityScene extends HTMLElement {
     this.#count(now);
   }
 
+  /* The speed is measured twice a second. Zoom and angle are told at once, or they would be wrong when the camera
+     stops. At zoom 1 the camera is as far from the middle of the view as at the start, at .5 it is twice as far. The angle is
+     0 when it looks along the horizon and 90 when it looks straight down. */
   #count(now) {
+    const away = this.#controls.getDistance(), angle = THREE.MathUtils.radToDeg(Math.asin((this.#camera.position.y - this.#controls.target.y) / away));
+    const view = `zoom ${(this.#home / away).toFixed(2)}× (${Math.round(away)} m), angle ${Math.round(angle)}°`, measured = now - this.#since >= 500;
     this.#frames++;
-    if (now - this.#since < 500) return;
-    const { calls, triangles } = this.#renderer.info.render, fps = Math.round(this.#frames * 1000 / (now - this.#since));
-    this.stats = { fps, calls, triangles, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
-    if (this.hasAttribute("stats")) this.querySelector("#readout").textContent = `${this.#about.buildings} buildings, ${fps} frames a second, ${(triangles / 1e6).toFixed(1)} million triangles`;
-    this.#frames = 0;
-    this.#since = now;
+    if (measured) {
+      const { calls, triangles } = this.#renderer.info.render, fps = Math.round(this.#frames * 1000 / (now - this.#since));
+      this.stats = { fps, calls, triangles, squares: Object.fromEntries(Object.entries(this.#squares).map(([kind, of]) => [kind, [...of.values()].filter((s) => s.model).length])) };
+      this.#frames = 0;
+      this.#since = now;
+    }
+    if (!this.hasAttribute("stats") || !measured && view === this.#view) return;
+    this.#view = view;
+    const { fps, triangles } = this.stats, speed = fps ? [`${fps} frames a second`, `${(triangles / 1e6).toFixed(1)} million triangles`] : [];
+    this.querySelector("#readout").textContent = [view, `${this.#about.buildings} buildings`, ...speed].join(", ");
   }
 
   /* Near signs first; one that would cover another is left out. */
